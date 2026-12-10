@@ -1,6 +1,40 @@
-[gd_resource type="AudioBusLayout" format=3]
+[gd_resource type="AudioBusLayout" load_steps=4 format=3]
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_master"]
+resource_name = "Compressor"
+threshold = -10.0
+ratio = 2.5
+gain = 0.0
+attack_us = 2000.0
+release_ms = 220.0
+
+[sub_resource type="AudioEffectHardLimiter" id="AudioEffectHardLimiter_master"]
+resource_name = "HardLimiter"
+ceiling_db = -0.5
+release = 0.12
+
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_sfx"]
+resource_name = "Reverb"
+predelay_msec = 18.0
+predelay_feedback = 0.22
+room_size = 0.38
+damping = 0.55
+spread = 0.8
+hipass = 0.25
+dry = 1.0
+wet = 0.08
 
 [resource]
+bus/0/name = &"Master"
+bus/0/solo = false
+bus/0/mute = false
+bus/0/bypass_fx = false
+bus/0/volume_db = 0.0
+bus/0/send = &""
+bus/0/effect/0/effect = SubResource("AudioEffectCompressor_master")
+bus/0/effect/0/enabled = true
+bus/0/effect/1/effect = SubResource("AudioEffectHardLimiter_master")
+bus/0/effect/1/enabled = true
 bus/1/name = &"Music"
 bus/1/solo = false
 bus/1/mute = false
@@ -13,6 +47,8 @@ bus/2/mute = false
 bus/2/bypass_fx = false
 bus/2/volume_db = 0.0
 bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("AudioEffectReverb_sfx")
+bus/2/effect/0/enabled = true
 bus/3/name = &"Voice"
 bus/3/solo = false
 bus/3/mute = false

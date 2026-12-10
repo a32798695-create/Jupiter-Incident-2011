@@ -97,12 +97,13 @@ def render(sid: str) -> tuple[str, list[dict], float]:
 			x = x * g
 			n = x.shape[-1]
 			big = np.concatenate([x, x, x], axis=-1)
-			x = dsp.limiter(big, -1.5, 3.0, 60.0)[..., n:2 * n]
+			x = dsp.limiter(big, -2.0, 3.0, 60.0)[..., n:2 * n]
 		else:
+			x = dsp.fade(dsp.trim_silence(x, -58.0, 25.0), 0.0, 0.015)
 			if e["mode"] == "lufs":
-				x = dsp.normalize_lufs(x, e["target"], -1.5)
+				x = dsp.normalize_lufs(x, e["target"], -2.0)
 			else:
-				x = dsp.normalize_momentary(x, e["target"], -1.5)
+				x = dsp.normalize_momentary(x, e["target"], -2.0)
 		out = res_to_abs(res_path)
 		dsp.write_ogg(out, x, quality=e["quality"], bitrate_k=e["bitrate"])
 		if e["loop"]:

@@ -90,9 +90,9 @@ class Mix:
 		out = out * g
 		if self.loop:
 			big = np.concatenate([out, out, out], axis=1)
-			out = limiter(big, -1.5, 4.0, 120.0)[:, self.n:2 * self.n]
+			out = limiter(big, -2.0, 4.0, 120.0)[:, self.n:2 * self.n]
 		else:
-			out = limiter(out, -1.5, 4.0, 120.0)
+			out = limiter(out, -2.0, 4.0, 120.0)
 		return out
 
 
