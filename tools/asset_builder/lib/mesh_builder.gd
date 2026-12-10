@@ -34,8 +34,10 @@ var uv_offset: Vector2 = Vector2.ZERO
 var uv_mul: float = 1.0
 ## Default edge-wear value written for flat faces (0) — chamfers always use 1.
 var flat_wear: float = 0.0
-## Slots excluded from AO occluder geometry (transparent / emissive overlays).
-var non_occluding: Dictionary = {}
+## UV2 written by primitives (x = AO, y = dirt by default; emissive slots use
+## it for blink phase/rate or local screen coords — the AO bake skips those).
+var uv2_state: Vector2 = Vector2(1, 0)
+const _NO_UV2 := Vector2(-9, -9)
 
 
 # ---------------------------------------------------------------------------- state
@@ -87,7 +89,12 @@ func tri_count() -> int:
 # ---------------------------------------------------------------------------- low level
 ## Adds one triangle in LOCAL space (current transform applied).
 func tri(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3,
-		ua: Vector2, ub: Vector2, uc: Vector2, wa: float = 0.0, wb: float = 0.0, wc: float = 0.0) -> void:
+		ua: Vector2, ub: Vector2, uc: Vector2, wa: float = 0.0, wb: float = 0.0, wc: float = 0.0,
+		u2a: Vector2 = _NO_UV2, u2b: Vector2 = _NO_UV2, u2c: Vector2 = _NO_UV2) -> void:
+	if u2a == _NO_UV2:
+		u2a = uv2_state
+		u2b = uv2_state
+		u2c = uv2_state
 	var A := xf * a
 	var B := xf * b
 	var C := xf * c
@@ -107,11 +114,13 @@ func tri(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vecto
 		s.norms.append_array([NA, NC, NB])
 		s.uvs.append_array([ua + uv_offset, uc + uv_offset, ub + uv_offset])
 		s.cols.append_array([col_a, col_c, col_b])
+		s.uv2s.append_array([u2a, u2c, u2b])
 	else:
 		s.verts.append_array([A, B, C])
 		s.norms.append_array([NA, NB, NC])
 		s.uvs.append_array([ua + uv_offset, ub + uv_offset, uc + uv_offset])
 		s.cols.append_array([col_a, col_b, col_c])
+		s.uv2s.append_array([u2a, u2b, u2c])
 
 
 ## Quad a-b-c-d (in order around the perimeter) with one normal.
@@ -299,6 +308,26 @@ func atlas_quad(center: Vector3, right: Vector3, up: Vector3, w: float, h: float
 	uv_offset = saved
 
 
+## Screen quad: UV = atlas rect, UV2 = local 0..1 coords (for screen shaders).
+func screen_quad(center: Vector3, right: Vector3, up: Vector3, w: float, h: float, uv: Rect2) -> void:
+	var r := right.normalized() * w * 0.5
+	var u := up.normalized() * h * 0.5
+	var n := right.cross(up).normalized()
+	var a := center - r - u
+	var b := center + r - u
+	var c := center + r + u
+	var d := center - r + u
+	var ua := Vector2(uv.position.x, uv.end.y)
+	var ub := Vector2(uv.end.x, uv.end.y)
+	var uc := Vector2(uv.end.x, uv.position.y)
+	var ud := Vector2(uv.position.x, uv.position.y)
+	var saved := uv_offset
+	uv_offset = Vector2.ZERO
+	tri(a, b, c, n, n, n, ua, ub, uc, 0.0, 0.0, 0.0, Vector2(0, 1), Vector2(1, 1), Vector2(1, 0))
+	tri(a, c, d, n, n, n, ua, uc, ud, 0.0, 0.0, 0.0, Vector2(0, 1), Vector2(1, 0), Vector2(0, 0))
+	uv_offset = saved
+
+
 ## Trim strip mapped along a full-width atlas trim (tiles in U). length in metres,
 ## period_m = metres per full texture width.
 func trim_quad(p0: Vector3, p1: Vector3, up: Vector3, h: float, uv: Rect2, period_m: float) -> void:
@@ -322,7 +351,6 @@ func lathe(profile: PackedVector2Array, sides: int, hard_deg: float = 40.0, uv_r
 	var n := profile.size()
 	if n < 2:
 		return
-	var full := absf(a1 - a0 - TAU) < 1e-4
 	# segment normals (2D: x = radial, y = up)
 	var seg_n: Array[Vector2] = []
 	var seg_len: Array[float] = []
@@ -349,7 +377,6 @@ func lathe(profile: PackedVector2Array, sides: int, hard_deg: float = 40.0, uv_r
 			n0 = (seg_n[i - 1] + seg_n[i]).normalized()
 		if i < n - 2 and seg_n[i + 1].dot(seg_n[i]) > cos_hard and seg_len[i + 1] > 1e-7:
 			n1 = (seg_n[i + 1] + seg_n[i]).normalized()
-		var w0 := 0.0 if n0 == seg_n[i] else 0.0
 		var v0 := vacc
 		var v1 := vacc + seg_len[i]
 		vacc = v1
@@ -393,10 +420,6 @@ func lathe(profile: PackedVector2Array, sides: int, hard_deg: float = 40.0, uv_r
 			else:
 				tri(A, B, C, NA, NB, NC, UA, UB, UC, hard_edge_wear, hard_edge_wear, 0.0)
 				tri(A, C, D, NA, NC, ND, UA, UC, UD, hard_edge_wear, 0.0, 0.0)
-		if w0 > 0.0:
-			pass
-	if not full:
-		pass
 
 
 ## Cylinder between two points. bevel adds small chamfers at both ends.
@@ -467,6 +490,12 @@ func torus(c: Vector3, R: float, r: float, sides: int = 16, ring_sides: int = 8)
 		prof.append(Vector2(R + cos(a) * r, sin(a) * r))
 	push(Transform3D(Basis.IDENTITY, c))
 	lathe(prof, sides, 80.0)
+	pop()
+
+
+func torus_xf(t: Transform3D, R: float, r: float, sides: int = 16, ring_sides: int = 8) -> void:
+	push(t)
+	torus(Vector3.ZERO, R, r, sides, ring_sides)
 	pop()
 
 
@@ -730,16 +759,7 @@ func append_builder(other: RefCounted, t: Transform3D = Transform3D.IDENTITY) ->
 			dst.norms.append((fnb * src.norms[i]).normalized())
 		dst.uvs.append_array(src.uvs)
 		dst.cols.append_array(src.cols)
-		if src.uv2s.size() == src.verts.size():
-			dst.uv2s.append_array(src.uv2s)
-		else:
-			for i in src.verts.size():
-				dst.uv2s.append(Vector2(1, 0))
-	# keep uv2 arrays consistent for surfaces we did not touch
-	for k in surfs:
-		var s: Surf = surfs[k]
-		while s.uv2s.size() < s.verts.size():
-			s.uv2s.append(Vector2(1, 0))
+		dst.uv2s.append_array(src.uv2s)
 
 
 # ---------------------------------------------------------------------------- commit
@@ -753,8 +773,6 @@ func commit(materials: Dictionary = {}, with_tangents: bool = true) -> ArrayMesh
 		var s: Surf = surfs[k]
 		if s.verts.is_empty():
 			continue
-		while s.uv2s.size() < s.verts.size():
-			s.uv2s.append(Vector2(1, 0))
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for i in s.verts.size():
