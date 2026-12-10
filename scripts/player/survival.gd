@@ -98,7 +98,7 @@ func set_value(stat: StringName, v: float, discrete: bool = true) -> void:
 	if not _values.has(stat):
 		return
 	var nv := clampf(v, 0.0, max_value)
-	if is_equal_approx(nv, float(_values[stat])):
+	if nv == float(_values[stat]): # exact: approx-compare could leave O2 stuck a hair above 0
 		return
 	_values[stat] = nv
 	value_changed.emit(stat, nv, max_value)
