@@ -1,0 +1,17 @@
+# Godot 4
+.godot/
+/android/
+*.tmp
+*.translation
+export_credentials.cfg
+# Build output
+/build/
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+# Python
+__pycache__/
+*.pyc
