@@ -47,6 +47,7 @@ var _drain_acc: Dictionary = {&"suffocation": 0.0, &"starvation": 0.0}
 var _drain_tick_timer := 0.0
 var _depleted := false
 var _last_damage_kind: StringName = &"generic"
+var _life_support_down := false
 
 
 func _ready() -> void:
@@ -54,6 +55,20 @@ func _ready() -> void:
 		_values[s] = max_value
 		_critical[s] = false
 		_dirty[s] = false
+	Events.blackout_started.connect(_on_blackout_started)
+	Events.power_restored.connect(_on_power_restored)
+
+
+func _on_blackout_started() -> void:
+	_life_support_down = true
+
+
+func _on_power_restored() -> void:
+	_life_support_down = false
+
+
+func is_life_support_down() -> bool:
+	return _life_support_down
 
 
 ## Emits stat_changed for all four stats (called once at start by the game).
@@ -143,7 +158,8 @@ func _simulate(delta: float) -> void:
 		if get_value(HUNGER) > 0.0:
 			add(HUNGER, -1.0)
 
-	var blackout := GameState.phase == GameState.Phase.BLACKOUT
+	# Life support is down from Events.blackout_started until Events.power_restored.
+	var blackout := _life_support_down and GameState.phase == GameState.Phase.BLACKOUT
 	if blackout:
 		set_value(OXYGEN, get_value(OXYGEN) - max_value / maxf(oxygen_blackout_duration, 1.0) * delta, false)
 		set_value(ENERGY, get_value(ENERGY) - energy_blackout_drain_per_sec * delta, false)
