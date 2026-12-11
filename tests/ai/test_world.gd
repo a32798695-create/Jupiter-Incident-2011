@@ -53,8 +53,8 @@ func build(with_visuals: bool = true) -> void:
 	nm.agent_radius = 0.35
 	nm.agent_height = 1.8
 	nm.agent_max_climb = 0.3
-	nm.cell_size = 0.25
-	nm.cell_height = 0.25
+	nm.cell_size = 0.1
+	nm.cell_height = 0.1
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nav_region.navigation_mesh = nm
 	nav_region.bake_navigation_mesh(false)

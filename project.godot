@@ -158,6 +158,11 @@ debug_skip={
 3d_physics/layer_6="pickup"
 3d_physics/layer_7="trigger"
 
+[navigation]
+
+3d/default_cell_size=0.1
+3d/default_cell_height=0.1
+
 [rendering]
 
 rendering_device/fallback_to_opengl3=true

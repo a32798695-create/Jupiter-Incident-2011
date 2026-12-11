@@ -28,8 +28,8 @@ func _ready() -> void:
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.agent_radius = 0.5
 	nm.agent_height = 2.0
-	nm.cell_size = 0.25
-	nm.cell_height = 0.25
+	nm.cell_size = 0.1
+	nm.cell_height = 0.1
 	region.navigation_mesh = nm
 	add_child(region)
 	_box(region, Vector3(0, -0.1, 0), Vector3(20, 0.2, 16), Color(0.09, 0.1, 0.12))
