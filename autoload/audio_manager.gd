@@ -110,6 +110,13 @@ func _ready() -> void:
 	_preload_threaded.call_deferred()
 
 
+func _hold_playback(p: Node, held: Array[AudioStreamPlayback]) -> void:
+	if is_instance_valid(p) and p.call(&"has_stream_playback"):
+		var pb: AudioStreamPlayback = p.call(&"get_stream_playback")
+		if pb != null:
+			held.append(pb)
+
+
 # ============================================================================
 #  Contract API
 # ============================================================================
@@ -486,7 +493,18 @@ func _poll_preloads() -> void:
 		i -= 1
 
 
+## App shutdown (quit(), window close, --quit-after): stop every player, then
+## give the mixer thread a moment to retire the playbacks. Otherwise streams
+## still playing at exit stay referenced by the AudioServer and Godot reports
+## "resources still in use at exit". Waits at most 400 ms, usually a few ms.
 func _exit_tree() -> void:
+	var held: Array[AudioStreamPlayback] = []
+	for p: Node in _pool3d + _key_players:
+		_hold_playback(p, held)
+	for p: Node in _pool2d + _pool_ui + _voice_players + _music:
+		_hold_playback(p, held)
+	for h: int in _loops.keys():
+		_hold_playback(_loops[h]["player"], held)
 	for path in _requested:
 		ResourceLoader.load_threaded_get(path)
 	_requested.clear()
@@ -500,6 +518,19 @@ func _exit_tree() -> void:
 		_free_loop(h)
 	_streams.clear()
 	_path_cache.clear()
+	if held.is_empty() or _movie_mode:
+		return # movie mode mixes per frame: no mixer thread to wait for
+	var deadline := Time.get_ticks_msec() + 400
+	while Time.get_ticks_msec() < deadline:
+		var busy := false
+		for pb in held:
+			if pb.get_reference_count() > 1:
+				busy = true
+				break
+		if not busy:
+			break
+		OS.delay_msec(4)
+	held.clear()
 
 
 func _entry(id: StringName) -> Dictionary:
