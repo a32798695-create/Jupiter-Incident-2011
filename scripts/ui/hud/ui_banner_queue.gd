@@ -84,6 +84,7 @@ func _play_next() -> void:
 	_kicker.text = String(b["kicker"])
 	_kicker.add_theme_color_override("font_color", col)
 	_title.text = String(b["title"])
+	_fit_title()
 	_title.add_theme_color_override("font_shadow_color", UIPalette.with_alpha(col, 0.5))
 	_subtitle.text = String(b["subtitle"])
 	_subtitle.visible = not _subtitle.text.is_empty()
@@ -108,3 +109,15 @@ func _play_next() -> void:
 	tw.chain().tween_interval(float(b["duration"]))
 	tw.chain().tween_property(self, "modulate:a", 0.0, 0.35)
 	tw.chain().tween_callback(_play_next)
+
+
+## Shrinks the title font until the text fits the band on one line (min 22 px);
+## longer texts still wrap instead of overflowing.
+func _fit_title() -> void:
+	_title.remove_theme_font_size_override("font_size")
+	var font := _title.get_theme_font("font")
+	var fs := _title.get_theme_font_size("font_size")
+	var avail := maxf(size.x - 12.0, 120.0)
+	while fs > 22 and font.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x > avail:
+		fs -= 2
+	_title.add_theme_font_size_override("font_size", fs)

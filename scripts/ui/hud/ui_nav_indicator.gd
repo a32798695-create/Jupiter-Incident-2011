@@ -57,6 +57,8 @@ func _draw() -> void:
 	var dist_text := "%d м" % roundi(dist)
 	var view := Rect2(Vector2.ZERO, size)
 	var inner := Rect2(view.position + EDGE_MARGIN + margins.position, view.size - EDGE_MARGIN * 2.0 - margins.position - margins.size)
+	if inner.size.x < 2.0 or inner.size.y < 2.0:
+		return # control too small (e.g. headless runs): nothing sensible to draw
 	var behind := cam.is_position_behind(world)
 	var sp := cam.unproject_position(world)
 	var a := _appear

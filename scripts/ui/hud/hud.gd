@@ -147,8 +147,9 @@ func _build() -> void:
 
 	_banner = UIBannerQueue.new()
 	_banner.name = "Banners"
-	_anchor(_banner, Vector4(0.15, 0, 0.85, 0), Vector4(0, 118, 0, 238))
 	_safe.add_child(_banner)
+	_safe.resized.connect(_layout_banner)
+	_layout_banner()
 
 	_notes = UINotificationStack.new()
 	_notes.name = "Notifications"
@@ -196,6 +197,18 @@ func _apply_touch_layout() -> void:
 	_subs.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_prompt.show_key = not touch
 	_ammo.show_key_hint = not touch
+	_layout_banner()
+
+
+## Centred banner band that never reaches the mission panel (top-right) at any
+## aspect ratio: half-width = distance from the centre to the panel's left edge.
+func _layout_banner() -> void:
+	if _banner == null:
+		return
+	var w := _safe.size.x
+	var right_limit := w - PAD - UIMissionPanel.WIDTH - 20.0
+	var half := clampf(right_limit - w * 0.5, 170.0, w * 0.36)
+	_anchor(_banner, Vector4(0.5, 0, 0.5, 0), Vector4(-half, 118, half, 238))
 
 
 func _apply_settings() -> void:
