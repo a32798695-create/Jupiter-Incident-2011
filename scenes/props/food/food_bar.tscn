@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/ship_food.gd" id="1_4flsx"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_bar_wrapper.res" id="2_ci4i4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_bar_seg2.res" id="3_sknje"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_bar_seg1.res" id="4_3wkgb"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_bar_seg0.res" id="5_jj6pj"]
+
+[node name="FoodBar" type="Node3D" unique_id=1150314659]
+script = ExtResource("1_4flsx")
+food_id = &"food_bar"
+
+[node name="Model" type="Node3D" parent="." unique_id=2145978329]
+metadata/rest_xf = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+
+[node name="Wrapper" type="MeshInstance3D" parent="Model" unique_id=2047730680]
+cast_shadow = 0
+mesh = ExtResource("2_ci4i4")
+metadata/bite_xf = [Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0), Transform3D(0.98, 0, 0, 0, 0.96, 0, 0, 0, 0.9, -0.0011800006, 0, 0), Transform3D(0.9, 0, 0, 0, 0.82, 0, 0, 0, 0.5, -0.005900003, 0, 0)]
+
+[node name="Segment3" type="MeshInstance3D" parent="Model" unique_id=182062808]
+cast_shadow = 0
+mesh = ExtResource("3_sknje")
+metadata/bite_vis = 1
+
+[node name="Segment2" type="MeshInstance3D" parent="Model" unique_id=1301902459]
+cast_shadow = 0
+mesh = ExtResource("4_3wkgb")
+metadata/bite_vis = 3
+
+[node name="Segment1" type="MeshInstance3D" parent="Model" unique_id=1662512432]
+cast_shadow = 0
+mesh = ExtResource("5_jj6pj")
+metadata/bite_vis = 7
+
+[node name="MouthPoint" type="Marker3D" parent="." unique_id=896203236]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.059, 0, 0)

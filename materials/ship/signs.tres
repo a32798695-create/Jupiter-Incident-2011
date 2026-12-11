@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ship/ship_decal.gdshader" id="1_i87qn"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/signs_atlas.png" id="2_itqp1"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_i87qn")
+shader_parameter/atlas_tex = ExtResource("2_itqp1")
+shader_parameter/roughness = null
+shader_parameter/emission_energy = null
+shader_parameter/power = null
+shader_parameter/ao_strength = null

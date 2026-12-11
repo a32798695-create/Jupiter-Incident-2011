@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <path d="M7 32h13l4.5-8.5 6 17 5-12.5 3.5 4H57" fill="none" stroke="#000" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <path mask="url(#m)" fill="#fff" d="M25 4h14l3 3v15h15l3 3v14l-3 3H42v15l-3 3H25l-3-3V42H7l-3-3V25l3-3h15V7z"/>
+</svg>

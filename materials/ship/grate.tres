@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ship/ship_surface_cutout.gdshader" id="1_yjmjw"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/grate_albedo.png" id="2_4grlf"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/grate_normal.png" id="3_6ohsc"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/grate_orm.png" id="4_o2dlx"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_yjmjw")
+shader_parameter/albedo_tex = ExtResource("2_4grlf")
+shader_parameter/normal_tex = ExtResource("3_6ohsc")
+shader_parameter/orm_tex = ExtResource("4_o2dlx")
+shader_parameter/uv_scale = 2.0
+shader_parameter/normal_strength = null
+shader_parameter/roughness_mul = null
+shader_parameter/roughness_add = null
+shader_parameter/metallic_mul = null
+shader_parameter/metallic_add = null
+shader_parameter/wear_color = null
+shader_parameter/wear_amount = null
+shader_parameter/ao_strength = 0.6
+shader_parameter/ao_albedo = null
+shader_parameter/ao_light_affect = null
+shader_parameter/dirt_color = null
+shader_parameter/dirt_strength = 0.4
+shader_parameter/specular_amount = null
+shader_parameter/alpha_cut = null

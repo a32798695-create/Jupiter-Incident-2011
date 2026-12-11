@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/ship_food.gd" id="1_xk3nw"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_ration_tray.res" id="2_3unph"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_ration_lid.res" id="3_pxq1t"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_ration_peel.res" id="4_blv58"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_ration_slice2.res" id="5_xvtf4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_ration_slice1.res" id="6_waxsl"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_ration_slice0.res" id="7_ly0l3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_ration_crumbs.res" id="8_y8jb7"]
+
+[node name="FoodRation" type="Node3D" unique_id=1745585130]
+script = ExtResource("1_xk3nw")
+food_id = &"food_ration"
+
+[node name="Model" type="Node3D" parent="." unique_id=961210714]
+metadata/rest_xf = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+
+[node name="Tray" type="MeshInstance3D" parent="Model" unique_id=12736302]
+cast_shadow = 0
+mesh = ExtResource("2_3unph")
+
+[node name="Lid" type="MeshInstance3D" parent="Model" unique_id=67637660]
+cast_shadow = 0
+mesh = ExtResource("3_pxq1t")
+metadata/bite_vis = 1
+
+[node name="LidPeeled" type="MeshInstance3D" parent="Model" unique_id=2073572549]
+cast_shadow = 0
+mesh = ExtResource("4_blv58")
+metadata/bite_vis = 14
+
+[node name="Slice3" type="MeshInstance3D" parent="Model" unique_id=1077068529]
+cast_shadow = 0
+mesh = ExtResource("5_xvtf4")
+metadata/bite_vis = 1
+
+[node name="Slice2" type="MeshInstance3D" parent="Model" unique_id=1022538051]
+cast_shadow = 0
+mesh = ExtResource("6_waxsl")
+metadata/bite_vis = 3
+
+[node name="Slice1" type="MeshInstance3D" parent="Model" unique_id=1758692029]
+cast_shadow = 0
+mesh = ExtResource("7_ly0l3")
+metadata/bite_vis = 7
+
+[node name="Crumbs" type="MeshInstance3D" parent="Model" unique_id=1436289241]
+cast_shadow = 0
+mesh = ExtResource("8_y8jb7")
+metadata/bite_vis = 12
+
+[node name="MouthPoint" type="Marker3D" parent="." unique_id=1608636660]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.075, 0, 0.008)

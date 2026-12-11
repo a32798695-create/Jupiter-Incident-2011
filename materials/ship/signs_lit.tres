@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ship/ship_decal.gdshader" id="1_xvikk"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/signs_atlas.png" id="2_leuce"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_xvikk")
+shader_parameter/atlas_tex = ExtResource("2_leuce")
+shader_parameter/roughness = 0.25
+shader_parameter/emission_energy = 1.4
+shader_parameter/power = null
+shader_parameter/ao_strength = null

@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/common/space_sky.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/sky/nebula_panorama.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/nebula_panorama = ExtResource("2")
+shader_parameter/nebula_intensity = 0.45
+shader_parameter/nebula_tint = Color(1, 1, 1, 1)
+shader_parameter/background_color = Color(0.0015, 0.002, 0.006, 1)
+shader_parameter/star_intensity = 2.2
+shader_parameter/star_density = 0.55
+shader_parameter/star_sharpness = 1.0
+shader_parameter/show_sun = true
+shader_parameter/sun_disc_scale = 1.0
+shader_parameter/sun_glow_intensity = 0.5
+shader_parameter/exposure = 1.0

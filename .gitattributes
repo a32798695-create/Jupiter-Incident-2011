@@ -1,0 +1,18 @@
+# Normalize EOL for all text files
+* text=auto eol=lf
+# Binary assets
+*.glb binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
+*.ttf binary
+*.otf binary
+*.res binary
+*.scn binary
+*.mesh binary
+*.exr binary
+*.hdr binary

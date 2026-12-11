@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/ship_breaker_panel.gd" id="1_fuqhm"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/devices/breaker_body.res" id="2_u8fte"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/devices/breaker_lever.res" id="3_53nyv"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/devices/breaker_toggle.res" id="4_nmjh4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/devices/breaker_needle.res" id="5_n7ln0"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/devices/breaker_fault_leds.res" id="6_17y51"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/devices/breaker_ok_leds.res" id="7_jkd1n"]
+
+[node name="BreakerPanel" type="Node3D" unique_id=286493152 groups=["breaker_panel"]]
+script = ExtResource("1_fuqhm")
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1596336504]
+mesh = ExtResource("2_u8fte")
+
+[node name="Lever" type="Node3D" parent="." unique_id=1957818142]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, -0.95105654, 0, 0.95105654, 0.30901697, 0.36, 1.02, 0.11)
+
+[node name="LeverMesh" type="MeshInstance3D" parent="Lever" unique_id=306537158]
+mesh = ExtResource("3_53nyv")
+
+[node name="Breakers" type="Node3D" parent="." unique_id=2125911267]
+
+[node name="B0" type="Node3D" parent="Breakers" unique_id=2102236068]
+transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, -0.5, 1.38, 0.089999996)
+
+[node name="Toggle" type="MeshInstance3D" parent="Breakers/B0" unique_id=622042714]
+mesh = ExtResource("4_nmjh4")
+
+[node name="B1" type="Node3D" parent="Breakers" unique_id=661268903]
+transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, -0.38, 1.38, 0.089999996)
+
+[node name="Toggle" type="MeshInstance3D" parent="Breakers/B1" unique_id=537925396]
+mesh = ExtResource("4_nmjh4")
+
+[node name="B2" type="Node3D" parent="Breakers" unique_id=1058168753]
+transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, -0.26, 1.38, 0.089999996)
+
+[node name="Toggle" type="MeshInstance3D" parent="Breakers/B2" unique_id=175478654]
+mesh = ExtResource("4_nmjh4")
+
+[node name="B3" type="Node3D" parent="Breakers" unique_id=2066848228]
+transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, -0.14, 1.38, 0.089999996)
+
+[node name="Toggle" type="MeshInstance3D" parent="Breakers/B3" unique_id=1066778868]
+mesh = ExtResource("4_nmjh4")
+
+[node name="B4" type="Node3D" parent="Breakers" unique_id=392974470]
+transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, -0.5, 1.08, 0.089999996)
+
+[node name="Toggle" type="MeshInstance3D" parent="Breakers/B4" unique_id=1646486051]
+mesh = ExtResource("4_nmjh4")
+
+[node name="B5" type="Node3D" parent="Breakers" unique_id=395903249]
+transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, -0.38, 1.08, 0.089999996)
+
+[node name="Toggle" type="MeshInstance3D" parent="Breakers/B5" unique_id=1140407578]
+mesh = ExtResource("4_nmjh4")
+
+[node name="B6" type="Node3D" parent="Breakers" unique_id=1731449728]
+transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, -0.26, 1.08, 0.089999996)
+
+[node name="Toggle" type="MeshInstance3D" parent="Breakers/B6" unique_id=1916151163]
+mesh = ExtResource("4_nmjh4")
+
+[node name="B7" type="Node3D" parent="Breakers" unique_id=779953564]
+transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, -0.14, 1.08, 0.089999996)
+
+[node name="Toggle" type="MeshInstance3D" parent="Breakers/B7" unique_id=149608195]
+mesh = ExtResource("4_nmjh4")
+
+[node name="NeedleVolt" type="Node3D" parent="." unique_id=1466689482]
+transform = Transform3D(0.49999997, -0.86602545, 0, 0.86602545, 0.49999997, 0, 0, 0, 1, -0.42, 1.78, 0.074)
+
+[node name="Mesh" type="MeshInstance3D" parent="NeedleVolt" unique_id=484861933]
+mesh = ExtResource("5_n7ln0")
+
+[node name="NeedleAmp" type="Node3D" parent="." unique_id=1689700229]
+transform = Transform3D(0.49999997, -0.86602545, 0, 0.86602545, 0.49999997, 0, 0, 0, 1, -0.13, 1.78, 0.074)
+
+[node name="Mesh" type="MeshInstance3D" parent="NeedleAmp" unique_id=1961535341]
+mesh = ExtResource("5_n7ln0")
+
+[node name="FaultLeds" type="MeshInstance3D" parent="." unique_id=1792115317]
+mesh = ExtResource("6_17y51")
+
+[node name="OkLeds" type="MeshInstance3D" parent="." unique_id=1821317382]
+mesh = ExtResource("7_jkd1n")
+
+[node name="SparkPoint" type="Marker3D" parent="." unique_id=1867428070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 1.56, 0.16)

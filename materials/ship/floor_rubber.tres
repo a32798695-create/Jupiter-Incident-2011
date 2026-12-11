@@ -1,0 +1,27 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ship/ship_surface.gdshader" id="1_mpvsa"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/floor_rubber_albedo.png" id="2_n1qhw"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/floor_rubber_normal.png" id="3_4re3g"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/floor_rubber_orm.png" id="4_on1ib"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mpvsa")
+shader_parameter/albedo_tex = ExtResource("2_n1qhw")
+shader_parameter/normal_tex = ExtResource("3_4re3g")
+shader_parameter/orm_tex = ExtResource("4_on1ib")
+shader_parameter/uv_scale = 1.0
+shader_parameter/normal_strength = null
+shader_parameter/roughness_mul = null
+shader_parameter/roughness_add = null
+shader_parameter/metallic_mul = null
+shader_parameter/metallic_add = null
+shader_parameter/wear_color = null
+shader_parameter/wear_amount = 0.0
+shader_parameter/ao_strength = null
+shader_parameter/ao_albedo = null
+shader_parameter/ao_light_affect = null
+shader_parameter/dirt_color = null
+shader_parameter/dirt_strength = 0.5
+shader_parameter/specular_amount = null
