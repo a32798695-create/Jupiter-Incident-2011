@@ -15,3 +15,6 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+
+# Claude Code local data (agent worktrees)
+.claude/

@@ -1,0 +1,6 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://ui/fonts/Exo2-Regular.ttf" id="1_7kbyq"]
+
+[resource]
+base_font = ExtResource("1_7kbyq")

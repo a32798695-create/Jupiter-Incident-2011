@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
+  <!-- Adaptive launcher icon foreground (108dp = 432 px; keep content inside the 264 px safe circle). -->
+  <defs>
+    <linearGradient id="bands" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3d9b0"/>
+      <stop offset="0.13" stop-color="#d98b4e"/>
+      <stop offset="0.23" stop-color="#f6e3c4"/>
+      <stop offset="0.35" stop-color="#b9532f"/>
+      <stop offset="0.46" stop-color="#e9b07a"/>
+      <stop offset="0.57" stop-color="#f8e8cc"/>
+      <stop offset="0.69" stop-color="#c46a3d"/>
+      <stop offset="0.81" stop-color="#eec795"/>
+      <stop offset="1" stop-color="#9c4a2c"/>
+    </linearGradient>
+    <radialGradient id="shade" cx="0.3" cy="0.28" r="0.9">
+      <stop offset="0.42" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#020812" stop-opacity="0.9"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#c8f6ff" stop-opacity="1"/>
+      <stop offset="0.35" stop-color="#39d7ff" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#39d7ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rim" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.86" stop-color="#9fdcff" stop-opacity="0"/>
+      <stop offset="0.97" stop-color="#9fdcff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#9fdcff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g transform="rotate(-18 216 222)">
+    <path d="M 88 222 A 128 40 0 0 1 344 222" fill="none" stroke="#39d7ff" stroke-opacity="0.5" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <circle cx="216" cy="222" r="86" fill="url(#rim)"/>
+  <circle cx="216" cy="222" r="80" fill="url(#bands)"/>
+  <ellipse cx="244" cy="251" rx="17" ry="9" fill="#a3402a" opacity="0.9"/>
+  <circle cx="216" cy="222" r="80" fill="url(#shade)"/>
+  <g transform="rotate(-18 216 222)">
+    <path d="M 88 222 A 128 40 0 0 0 344 222" fill="none" stroke="#39d7ff" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="142" cy="255" r="26" fill="url(#glow)"/>
+    <path d="M 142 245 L 150 255 L 142 265 L 134 255 Z" fill="#ffffff"/>
+  </g>
+</svg>
