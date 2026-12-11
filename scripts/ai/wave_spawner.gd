@@ -172,15 +172,27 @@ func _pick_breaches(count: int) -> Array[Dictionary]:
 	var map := get_viewport().find_world_3d().navigation_map if get_viewport() != null else RID()
 	var nav_ready := map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0
 	for i in want:
-		var ang := randf() * TAU
-		var r := randf_range(min_spawn_distance + 1.0, min_spawn_distance + 4.0)
-		var p := player + Vector3(cos(ang), 0.0, sin(ang)) * r
-		if nav_ready:
-			p = NavigationServer3D.map_get_closest_point(map, p)
-		p.y = player.y + fallback_height
-		var dir := (player - p)
+		# Several tries per breach: navmesh snapping can pull a ring point inward
+		# (walls), so keep the first snapped point >= min distance (+ margin for
+		# the player's movement during the stagger), else the farthest one.
+		var best := Vector3.ZERO
+		var best_d := -1.0
+		for attempt in 10:
+			var ang := randf() * TAU
+			var r := randf_range(min_spawn_distance + 3.0, min_spawn_distance + 7.0)
+			var p := player + Vector3(cos(ang), 0.0, sin(ang)) * r
+			if nav_ready:
+				p = NavigationServer3D.map_get_closest_point(map, p)
+			var d := Vector2(p.x - player.x, p.z - player.z).length()
+			if d > best_d:
+				best_d = d
+				best = p
+			if d >= min_spawn_distance + 2.5:
+				break
+		best.y = player.y + fallback_height
+		var dir := (player - best)
 		dir.y = 0.0
-		res.append({"pos": p, "dir": dir.normalized(), "normal": dir.normalized()})
+		res.append({"pos": best, "dir": dir.normalized(), "normal": dir.normalized()})
 	return res
 
 

@@ -20,6 +20,7 @@ run() {
 run "audio manager"        $G res://tests/ai/audio_manager_test.tscn
 run "key arena"            $G --fixed-fps 60 res://tests/ai/key_arena_test.tscn
 run "wave timeline"        $G --fixed-fps 60 res://tests/ai/wave_timeline_test.tscn
+run "wave fallback ring"   $G --fixed-fps 60 res://tests/ai/wave_timeline_test.tscn -- --no-anchors
 run "arrival overlay"      $G --fixed-fps 30 res://tests/ai/overlay_test.tscn
 run "finale natural"       $G --fixed-fps 30 res://tests/ai/finale_test.tscn
 run "finale skip"          $G --fixed-fps 30 res://tests/ai/finale_test.tscn -- --skip

@@ -34,6 +34,12 @@ func _ready() -> void:
 	world.set_script(load("res://tests/ai/test_world.gd"))
 	add_child(world)
 	world.call(&"build", false)
+	if "--no-anchors" in OS.get_cmdline_user_args():
+		# Fallback path: no ship anchors, no "enemy_spawn" group -> ring around the player.
+		GameState.ship = null
+		for m in get_tree().get_nodes_in_group(&"enemy_spawn"):
+			m.remove_from_group(&"enemy_spawn")
+		print("WAVE TEST: anchors removed (fallback spawn ring)")
 	spawner = (load("res://scenes/enemies/wave_spawner.tscn") as PackedScene).instantiate()
 	add_child(spawner)
 	Events.wave_started.connect(_on_wave_started)
