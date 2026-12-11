@@ -29,6 +29,19 @@ static func reg(ctx: Object, xf: Transform3D, mn: Vector3, mx: Vector3, collide:
 	ctx.furniture(a, b, collide)
 
 
+## Collider only (no nav obstacle): local box -> world AABB.
+static func col(ctx: Object, xf: Transform3D, mn: Vector3, mx: Vector3) -> void:
+	var a := Vector3(INF, INF, INF)
+	var b := -a
+	for x in [mn.x, mx.x]:
+		for y in [mn.y, mx.y]:
+			for z in [mn.z, mx.z]:
+				var p: Vector3 = xf * Vector3(x, y, z)
+				a = Vector3(minf(a.x, p.x), minf(a.y, p.y), minf(a.z, p.z))
+				b = Vector3(maxf(b.x, p.x), maxf(b.y, p.y), maxf(b.z, p.z))
+	ctx.box_collider(a, b)
+
+
 static func yaw(pos: Vector3, deg: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), pos)
 
@@ -317,14 +330,16 @@ static func dispenser(mb: MB, ctx: Object, xf: Transform3D) -> void:
 	mb.mat(&"metal", pal("steel"))
 	mb.box(Vector3(0, 1.2, 0.38), Vector3(0.12, 0.05, 0.05), 0.01)
 	mb.cylinder(Vector3(0, 1.175, 0.37), Vector3(0, 1.14, 0.37), 0.01, 8, true, true)
-	mb.box(Vector3(0, 0.9, 0.42), Vector3(0.44, 0.03, 0.16), 0.006)
+	mb.box(Vector3(0, 0.9, 0.53), Vector3(0.46, 0.03, 0.28), 0.006)
+	mb.box(Vector3(0, 0.86, 0.41), Vector3(0.3, 0.06, 0.04), 0.006)
 	mb.mat(&"grate", pal("grey"))
-	mb.box(Vector3(0, 0.917, 0.42), Vector3(0.4, 0.004, 0.13))
+	mb.box(Vector3(0, 0.917, 0.53), Vector3(0.42, 0.004, 0.25))
 	mb.push(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.72, 0.401)))
 	controls(mb, 0.5, 0.12, 4242, 0.8)
 	mb.pop()
 	mb.pop()
-	reg(ctx, xf, Vector3(-0.35, 0.5, 0), Vector3(0.35, 1.85, 0.45))
+	reg(ctx, xf, Vector3(-0.35, 0.5, 0), Vector3(0.35, 1.85, 0.41))
+	reg(ctx, xf, Vector3(-0.23, 0.885, 0.4), Vector3(0.23, 0.92, 0.67))
 
 
 # ============================================================================ storage
@@ -349,6 +364,7 @@ static func shelf_rack(mb: MB, ctx: Object, xf: Transform3D, w: float, d: float,
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var spots := []
+	var runs := []
 	mb.push(xf)
 	mb.mat(&"metal", pal("grey"))
 	for sx in [-w * 0.5, w * 0.5]:
@@ -365,25 +381,42 @@ static func shelf_rack(mb: MB, ctx: Object, xf: Transform3D, w: float, d: float,
 		# crates on the shelf
 		var x := -w * 0.5 + 0.05
 		var space := (h - 0.2) / maxf(levels - 1, 1) - 0.08
+		var run := Vector3(INF, -INF, 0.0)  # x0, x1, max height of a contiguous crate run
 		while x < w * 0.5 - 0.25:
 			var cw := rng.randf_range(0.3, 0.5)
 			if x + cw > w * 0.5 - 0.03:
 				break
 			if rng.randf() < 0.22 or (x < -w * 0.5 + 0.06 and (k == 1 or k == 2)):
 				spots.append(Vector3(x + cw * 0.5, y + 0.015, d * 0.18))
+				if run.x < INF:
+					runs.append([run, y])
+				run = Vector3(INF, -INF, 0.0)
 				x += cw + 0.05
 				continue
 			var ch := minf(space, rng.randf_range(0.22, 0.36))
 			var cd := d - rng.randf_range(0.05, 0.15)
 			crate(mb, Vector3(x + cw * 0.5, y + 0.015, 0), Vector3(cw, ch, cd), tints[rng.randi() % tints.size()],
 					labels[rng.randi() % labels.size()] if rng.randf() < 0.85 else "", rng.randf_range(-0.04, 0.04))
+			run = Vector3(minf(run.x, x), maxf(run.y, x + cw), maxf(run.z, ch))
 			x += cw + rng.randf_range(0.02, 0.06)
+		if run.x < INF:
+			runs.append([run, y])
 	# cross bracing at the back
 	mb.mat(&"metal", pal("grey_d"))
 	mb.beam(Vector3(-w * 0.5, 0.1, -d * 0.5), Vector3(w * 0.5, h - 0.1, -d * 0.5), 0.02, 0.01, 0.0, Vector3(0, 0, 1))
 	mb.beam(Vector3(w * 0.5, 0.1, -d * 0.5), Vector3(-w * 0.5, h - 0.1, -d * 0.5), 0.02, 0.01, 0.0, Vector3(0, 0, 1))
 	mb.pop()
-	reg(ctx, xf, Vector3(-w * 0.5 - 0.02, 0, -d * 0.5 - 0.02), Vector3(w * 0.5 + 0.02, h, d * 0.5 + 0.02))
+	# nav obstacle for the footprint; colliders per shelf board, crate run and side frame
+	reg(ctx, xf, Vector3(-w * 0.5 - 0.02, 0, -d * 0.5 - 0.02), Vector3(w * 0.5 + 0.02, h, d * 0.5 + 0.02), false)
+	for k in levels:
+		var y := 0.12 + k * (h - 0.2) / maxf(levels - 1, 1)
+		col(ctx, xf, Vector3(-w * 0.5 - 0.015, y - 0.015, -d * 0.5 - 0.01), Vector3(w * 0.5 + 0.015, y + 0.015, d * 0.5 + 0.01))
+	for r: Array in runs:
+		var rr: Vector3 = r[0]
+		var ry: float = r[1]
+		col(ctx, xf, Vector3(rr.x, ry + 0.015, -d * 0.5 + 0.02), Vector3(rr.y, ry + 0.015 + rr.z, d * 0.5 - 0.03))
+	for sx in [-w * 0.5, w * 0.5]:
+		col(ctx, xf, Vector3(sx - 0.025, 0, -d * 0.5 - 0.02), Vector3(sx + 0.025, h, d * 0.5 + 0.02))
 	var out := []
 	for s: Vector3 in spots:
 		out.append(xf * s)

@@ -88,7 +88,9 @@ static func emergency_lamp(mb: MB, ctx: Object, zone: String, pos: Vector3, norm
 	emergency(ctx, zone, pos + normal * 0.35, rng)
 
 
-static func shelf_ledge(mb: MB, xf: Transform3D, w: float) -> void:
+static func shelf_ledge(mb: MB, xf: Transform3D, w: float, ctx: Object = null) -> void:
+	if ctx:
+		F.reg(ctx, xf, Vector3(-w * 0.5, -0.0125, 0.0), Vector3(w * 0.5, 0.0125, 0.225))
 	mb.push(xf)
 	mb.mat(&"metal", pal("grey_l"))
 	mb.box(Vector3(0, 0, 0.11), Vector3(w, 0.025, 0.22), 0.006)
@@ -157,8 +159,8 @@ static func bridge(ctx: Object) -> void:
 	# chart table with a food spot
 	F.table(mb, ctx, F.yaw(Vector3(-2.7, 0, -9.7), 0.0), 1.1, 0.75, 0.78)
 	F.chair(mb, ctx, F.yaw(Vector3(-2.7, 0, -10.45), 180.0), pal("navy"))
-	ctx.food(Vector3(-2.95, 0.79, -9.65), 0.0)
-	ctx.food(Vector3(-2.35, 0.79, -9.75), 0.0)
+	ctx.food(Vector3(-2.95, 0.785, -9.65), 0.0)
+	ctx.food(Vector3(-2.35, 0.785, -9.75), 0.0)
 	# overhead cable trays + pipes along the side walls
 	for sx in [-1.0, 1.0]:
 		KIT.pipe_run(mb, Vector3(sx * (x1 - 0.22), h - 0.25, z0 + 0.3), Vector3(sx * (x1 - 0.22), h - 0.25, z1 - 0.3), 0.045,
@@ -320,8 +322,8 @@ static func spine(ctx: Object) -> void:
 		"lamp_every": 4.0})
 	_corridor_solids(ctx, r, r[2], r[3], [DOOR_QUARTERS, DOOR_ELECTRICAL], [DOOR_FOOD, DOOR_ARMORY], false)
 	# small wall ledge with a food spot near the quarters door
-	shelf_ledge(a, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(r[1], 1.05, -0.2)), 0.5)
-	ctx.food(Vector3(r[1] - 0.12, 1.08, -0.2), -90.0)
+	shelf_ledge(a, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(r[1], 1.05, -0.2)), 0.5, ctx)
+	ctx.food(Vector3(r[1] - 0.12, 1.065, -0.2), -90.0)
 	ctx.spark(Vector3(-r[1] + 0.04, 1.62, -0.75), Vector3(1, 0, 0))
 	ctx.spark(Vector3(-r[1] + 0.04, 1.62, 6.95), Vector3(1, 0, 0))
 	ctx.enemy_spawn(Vector3(0.7, 1.7, 4.8))
@@ -354,21 +356,23 @@ static func quarters(ctx: Object) -> void:
 	# bunks along the west wall
 	F.bunk(mb, ctx, F.yaw(Vector3(x0 + 0.51, 0, -0.7), 90.0), 2.0, 0.9, 5, pal("red"), "lbl_bunk1", "lbl_bunk2")
 	F.bunk(mb, ctx, F.yaw(Vector3(x0 + 0.51, 0, 1.75), 90.0), 2.0, 0.9, 6, pal("blue"), "lbl_bunk3", "lbl_bunk4")
-	ctx.food(Vector3(x0 + 0.62, 0.52, -0.25), 90.0)
+	# sill ledge under the north porthole (Jupiter view) with a food spot
+	shelf_ledge(mb, SH.against("n", x0, x1, z0, z1, -3.1, 0.0, 0.98), 0.7, ctx)
+	ctx.food(Vector3(-3.1, 0.995, z0 + 0.12), 0.0)
 	# lockers on the north wall
 	F.lockers(mb, ctx, SH.against("n", x0, x1, z0, z1, -5.2, 0.51), 4, 0.55, 2.0, 0.5, pal("cream_d"), ["lbl_suit1", "", "", "lbl_suit2"])
 	# table + chairs
 	F.table(mb, ctx, F.yaw(Vector3(-4.3, 0, 3.4), 0.0), 1.3, 0.8, 0.76)
 	F.chair(mb, ctx, F.yaw(Vector3(-4.6, 0, 2.62), 180.0), pal("orange"))
 	F.chair(mb, ctx, F.yaw(Vector3(-4.0, 0, 4.18), 0.0), pal("orange"))
-	ctx.food(Vector3(-4.65, 0.77, 3.35), 180.0)
-	ctx.food(Vector3(-3.95, 0.77, 3.45), 0.0)
+	ctx.food(Vector3(-3.85, 0.765, 3.15), 0.0)
+	ctx.food(Vector3(-4.7, 0.765, 3.55), 180.0)
 	# food dispenser on the south wall + its tray spot
 	F.dispenser(mb, ctx, SH.against("s", x0, x1, z0, z1, -6.3, 0.0))
-	ctx.food(Vector3(-6.3, 0.94, z1 - 0.42), 180.0)
+	ctx.food(Vector3(-6.3, 0.925, z1 - 0.54), 180.0)
 	# wall shelf near the door
-	shelf_ledge(mb, SH.against("s", x0, x1, z0, z1, -2.45, 0.0, 1.25), 0.7)
-	ctx.food(Vector3(-2.45, 1.28, z1 - 0.12), 180.0)
+	shelf_ledge(mb, SH.against("s", x0, x1, z0, z1, -2.45, 0.0, 1.05), 0.7, ctx)
+	ctx.food(Vector3(-2.45, 1.065, z1 - 0.12), 180.0)
 	F.junction_box(mb, SH.against("e", x0, x1, z0, z1, 4.6, 0.0, 1.45), 0.3, 0.36, 0.12, "lbl_power")
 	ctx.spark(Vector3(x1 - 0.14, 1.45, 4.6), Vector3(-1, 0, 0))
 	F.beacon_fixture(mb, ctx, "quarters", Vector3(-4.5, h, 1.7))
@@ -456,7 +460,7 @@ static func food(ctx: Object) -> void:
 	for s: Vector3 in spots:
 		if used >= 2:
 			break
-		if s.y > 0.3 and s.y < 1.7:
+		if s.y > 0.7 and s.y < 1.2:
 			ctx.food(s + Vector3(0, 0.005, 0), -90.0)
 			used += 1
 	if used < 2:
@@ -468,8 +472,9 @@ static func food(ctx: Object) -> void:
 	F.crate(mb, Vector3(4.6, 0, 3.55), Vector3(0.8, 0.55, 0.6), pal("olive"), "crate_food")
 	F.crate(mb, Vector3(5.45, 0, 3.6), Vector3(0.7, 0.5, 0.55), pal("sand"), "crate_water", 0.05)
 	F.crate(mb, Vector3(4.65, 0.55, 3.55), Vector3(0.6, 0.4, 0.5), pal("cream_d"), "crate_food2", -0.06)
-	ctx.furniture(Vector3(4.15, 0, 3.2), Vector3(5.85, 0.95, z1))
-	ctx.food(Vector3(5.45, 0.505, 3.6), 180.0)
+	ctx.furniture(Vector3(4.15, 0, 3.2), Vector3(5.05, 0.95, z1))
+	ctx.furniture(Vector3(5.05, 0, 3.25), Vector3(5.85, 0.5, z1))
+	ctx.food(Vector3(4.65, 0.955, 3.5), 180.0)
 	F.tank(mb, Transform3D(Basis.IDENTITY, Vector3(6.85, 0, 3.75)), 0.3, 1.9, pal("blue"), "lbl_water")
 	ctx.furniture(Vector3(6.5, 0, 3.4), Vector3(x1, 2.0, z1))
 	F.junction_box(mb, SH.against("w", x0, x1, z0, z1, -1.0, 0.0, 1.5), 0.3, 0.36, 0.12, "lbl_freezer")
@@ -500,8 +505,8 @@ static func armory(ctx: Object) -> void:
 	F.weapon_locker(mb, ctx, SH.against("e", x0, x1, z0, z1, 6.3, 0.51), 1.6, 3)
 	F.weapon_locker(mb, ctx, SH.against("e", x0, x1, z0, z1, 11.3, 0.51), 1.6, 4)
 	# blaster pedestal under a dedicated spotlight
-	F.pedestal(mb, ctx, F.yaw(Vector3(3.35, 0, 9.0), 0.0))
-	ctx.anchor("Anchor_WeaponPickup", "anchor", Vector3(3.35, 1.2, 9.0), 0.0)
+	F.pedestal(mb, ctx, F.yaw(Vector3(3.35, 0, 9.0), -90.0))
+	ctx.anchor("Anchor_WeaponPickup", "anchor", Vector3(3.35, 1.2, 9.0), -90.0)
 	ctx.add_light("armory", "main", Vector3(3.35, h - 0.25, 9.0), {"range": 3.6, "energy": 2.2, "spot": Vector3.DOWN, "angle": 24.0,
 			"color": Color(0.75, 0.9, 1.0)})
 	F.workbench(mb, ctx, SH.against("n", x0, x1, z0, z1, 4.3, 0.36), 1.8)
@@ -556,7 +561,8 @@ static func airlock(ctx: Object) -> void:
 	for z in [16.3, 17.3]:
 		mb.beam(Vector3(x1 - 0.4, 0.42, z), Vector3(x1 - 0.02, 0.1, z), 0.03, 0.02, 0.0, Vector3(0, 0, 1))
 	ctx.furniture(Vector3(x1 - 0.47, 0, 16.2), Vector3(x1, 0.55, 17.4))
-	ctx.food(Vector3(x1 - 0.22, 0.54, 17.15), -90.0)
+	shelf_ledge(mb, SH.against("e", x0, x1, z0, z1, 15.4, 0.0, 0.98), 0.7, ctx)
+	ctx.food(Vector3(x1 - 0.12, 0.995, 15.4), -90.0)
 	ctx.device("PanelAirlock", DEV_AIRLOCK, Vector3(x1, 0, 18.15), -90.0)
 	ctx.anchor("Anchor_AirlockPanel", "anchor", Vector3(x1 - 0.85, 0, 18.15), -90.0)
 	ctx.spark(Vector3(x1 - 0.1, 1.0, 18.75), Vector3(-1, 0, 0))
