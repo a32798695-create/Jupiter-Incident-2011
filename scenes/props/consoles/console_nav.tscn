@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/ship_console.gd" id="1_61euj"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/devices/console_nav_body.res" id="2_8rj44"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/devices/console_nav_screen.res" id="3_jsglc"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/devices/console_nav_led.res" id="4_1unkw"]
+
+[node name="ConsoleNav" type="Node3D" unique_id=616980466 groups=["console_nav"]]
+script = ExtResource("1_61euj")
+word_rects = {
+"АВАРИЯ": Vector4(0, 0.875, 0.25, 0.9375),
+"АКТИВНО": Vector4(0, 0.6875, 0.25, 0.75),
+"ВЫПОЛНЯЕТСЯ": Vector4(0, 0.75, 0.25, 0.8125),
+"ГОТОВО": Vector4(0, 0.8125, 0.25, 0.875),
+"КАЛИБРОВКА": Vector4(0.25, 0.75, 0.5, 0.8125),
+"НОРМА": Vector4(0.25, 0.875, 0.5, 0.9375),
+"ОЖИДАНИЕ": Vector4(0, 0.625, 0.25, 0.6875),
+"ОШИБКА": Vector4(0.25, 0.625, 0.5, 0.6875),
+"ПРОВЕРКА": Vector4(0.25, 0.8125, 0.5, 0.875),
+"СБОЙ ПИТАНИЯ": Vector4(0.25, 0.6875, 0.5, 0.75)
+}
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1210247596]
+mesh = ExtResource("2_8rj44")
+
+[node name="Screen" type="MeshInstance3D" parent="." unique_id=1867620495]
+mesh = ExtResource("3_jsglc")
+
+[node name="StatusLed" type="MeshInstance3D" parent="." unique_id=1654920005]
+mesh = ExtResource("4_1unkw")
+
+[node name="ScreenCenter" type="Marker3D" parent="." unique_id=956054680]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3701607, -0.08924758)

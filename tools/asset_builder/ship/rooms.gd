@@ -397,6 +397,7 @@ static func electrical(ctx: Object) -> void:
 	# breaker panel (device) on the north wall, anchor in front
 	ctx.device("BreakerPanel", DEV_BREAKER, Vector3(-3.8, 0, z0), 0.0)
 	ctx.furniture(Vector3(-4.45, 0.3, z0), Vector3(-3.15, 2.1, z0 + 0.3))
+	ctx.furniture(Vector3(-4.75, 0.35, z0 + 0.25), Vector3(-4.42, 2.05, z0 + 0.95))   # open cabinet door
 	ctx.anchor("Anchor_Breaker", "anchor", Vector3(-3.8, 0, z0 + 0.95), 0.0)
 	# transformers on the west wall + feeder cables up to the ceiling tray
 	for i in 2:

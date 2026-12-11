@@ -28,6 +28,7 @@ func _run() -> void:
 	for a in args:
 		if a.begins_with("--only="):
 			only = a.substr(7)
+	seed(20111)   # deterministic builds (randf() in the kit)
 	var ok := true
 	for step in [["devices", DEVICES_PATH], ["props", PROPS_PATH], ["ship", SHIP_PATH]]:
 		if only == "" or only.contains(step[0]):
