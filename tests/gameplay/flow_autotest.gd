@@ -147,6 +147,44 @@ func start_game(phase_override: int) -> void:
 	await frames(4)
 
 
+## Ship-agnostic standing spot near a world point: the closest navmesh point on
+## the floor (real ship), else `target + fallback_offset` (navmesh-less fallback ship).
+func stand_near(target: Vector3, fallback_offset: Vector3) -> Vector3:
+	var map := player.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_regions(map).size() > 0:
+		var p := NavigationServer3D.map_get_closest_point(map, target)
+		if Vector2(p.x - target.x, p.z - target.z).length() < 1.6:
+			return Vector3(p.x, floor_y(p), p.z)
+	return target + fallback_offset
+
+
+func floor_y(p: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.6, p + Vector3.DOWN * 2.0, 1)
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	return float(hit.position.y) if hit else p.y
+
+
+func yaw_towards(from: Vector3, to: Vector3) -> float:
+	var d := to - from
+	return atan2(-d.x, -d.z)
+
+
+## Horizontal direction with the longest free line of sight at eye height (world layer).
+func clear_direction(from: Vector3) -> Dictionary:
+	var best := {"dir": Vector3.FORWARD, "dist": 0.0}
+	var space := player.get_world_3d().direct_space_state
+	var eye := from + Vector3.UP * 1.6
+	for i in 24:
+		var a := TAU * float(i) / 24.0
+		var dir := Vector3(sin(a), 0.0, -cos(a))
+		var q := PhysicsRayQueryParameters3D.create(eye, eye + dir * 12.0, 1)
+		var hit := space.intersect_ray(q)
+		var dist := eye.distance_to(hit.position) if hit else 12.0
+		if dist > float(best.dist):
+			best = {"dir": dir, "dist": dist}
+	return best
+
+
 ## Teleports to an anchor's standing spot, faces the device and holds interact.
 func use_device(anchor_id: StringName, device_id: StringName, hold: float) -> void:
 	var a := GPShipQuery.get_anchor(game.ship, anchor_id)
@@ -180,7 +218,8 @@ func _run() -> void:
 	var item := game.food.get_nearest_food(player.global_position, &"quarters")
 	check(item != null and GPShipQuery.room_at(get_tree(), item.global_position) == &"quarters", "nav food target is in the quarters")
 	var hunger_before := player.survival.get_value(&"hunger")
-	player.teleport_to(item.global_position + Vector3(0.0, -item.global_position.y, -0.95), PI)
+	var fstand := stand_near(item.global_position, Vector3(0.0, -item.global_position.y, -0.95))
+	player.teleport_to(fstand, yaw_towards(fstand, item.global_position))
 	player.look_at_point(item.get_focus_point())
 	await frames(6)
 	check(player.interactor.focused is GPFoodItem, "food focused")
@@ -255,6 +294,7 @@ func _run() -> void:
 	var wf := GPShipQuery.flat_forward(wa)
 	var stand := wa.global_position - wf * 0.9
 	stand.y = 0.0
+	stand = stand_near(stand, Vector3.ZERO)
 	player.teleport_to(stand, atan2(-wf.x, -wf.z))
 	player.look_at_point(wp.get_focus_point())
 	await frames(6)
@@ -268,10 +308,15 @@ func _run() -> void:
 	check(await wait_until(func() -> bool: return flow.missions.is_active(&"destroy_keys"), 2.0), "mission 6 destroy_keys active")
 
 	# Shooting at a dummy key
-	player.teleport_to(Vector3(0.0, 0.0, 0.0), 0.0)
+	# Shoot along the longest free line of sight from where the player stands.
+	var origin := player.global_position
+	var lane := clear_direction(origin)
+	var lane_dir: Vector3 = lane.dir
+	var lane_len: float = lane.dist
+	player.teleport_to(origin, yaw_towards(origin, origin + lane_dir))
 	var dummy := DummyEnemy.new()
 	game.add_child(dummy)
-	dummy.global_position = Vector3(0.0, 1.6, -6.0)
+	dummy.global_position = origin + lane_dir * clampf(lane_len - 1.0, 2.5, 6.0) + Vector3.UP * 1.6
 	await frames(3)
 	player.look_at_point(dummy.global_position)
 	await frames(2)
@@ -293,9 +338,10 @@ func _run() -> void:
 	dummy.queue_free()
 	var dummy2 := DummyEnemy.new()
 	game.add_child(dummy2)
-	dummy2.global_position = Vector3(0.0, 1.6, -8.0)
+	var d2 := clampf(lane_len - 0.6, 3.0, 8.0)
+	dummy2.global_position = origin + lane_dir * d2 + Vector3.UP * 1.6
 	await frames(2)
-	player.look_at_point(Vector3(0.42, 1.6, -8.0))
+	player.look_at_point(dummy2.global_position + lane_dir.cross(Vector3.UP).normalized() * d2 * tan(deg_to_rad(3.0)))
 	player.blaster.force_aim_assist = true
 	await frames(2)
 	Input.action_press(&"fire")
