@@ -110,9 +110,10 @@ func _physics_process(delta: float) -> void:
 			_shoot()
 	if _review and _review_cam != null:
 		var pl: Node3D = world.get(&"player")
-		var a := _t * 0.25
-		var target := pl.global_position + Vector3(0, 1.2, 0)
-		_review_cam.global_position = target + Vector3(cos(a) * 5.5, 2.6, sin(a) * 5.5)
+		# High orbit over the 3 m walls so the swarm around the player stays visible.
+		var a := _t * 0.2
+		var target := pl.global_position + Vector3(0, 1.0, 0)
+		_review_cam.global_position = target + Vector3(cos(a) * 6.5, 6.5, sin(a) * 6.5)
 		_review_cam.look_at(target)
 	if _t >= DURATION:
 		_finish()

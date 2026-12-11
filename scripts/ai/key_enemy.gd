@@ -64,6 +64,10 @@ const STATE_NAMES := ["SPAWN", "CHASE", "CIRCLE", "WINDUP", "LUNGE", "RECOIL", "
 static var alive_keys: Array[AIKeyEnemy] = []
 static var _attackers: int = 0
 static var _overlay_mat: ShaderMaterial = null
+## Shared readable body materials (per source material): the glb's fully
+## metallic/rough brass reads black under dim interior light without
+## reflections, so keys use a less metallic copy with a faint rim light.
+static var _body_mats: Dictionary = {}
 static var _swarm_frame: int = -1
 static var _swarm_timer: float = 0.0
 static var _ray: PhysicsRayQueryParameters3D = null
@@ -549,6 +553,21 @@ func _build_model() -> void:
 	for mi in _meshes:
 		mi.lod_bias = lod_bias
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		if mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var src := mi.get_active_material(si) as StandardMaterial3D
+			if src == null:
+				continue
+			if not _body_mats.has(src):
+				var m := src.duplicate() as StandardMaterial3D
+				m.metallic = minf(m.metallic, 0.55)
+				m.roughness = clampf(m.roughness * 0.6, 0.35, 0.7)
+				m.rim_enabled = true
+				m.rim = 0.35
+				m.rim_tint = 0.6
+				_body_mats[src] = m
+			mi.set_surface_override_material(si, _body_mats[src])
 	_apply_shadow_quality()
 
 
