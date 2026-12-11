@@ -84,8 +84,8 @@ def smoke() -> None:
 		base = T.fbm(fs, 900 + i // 3, beta=2.4)
 		det = T.fbm(fs, 950 + i, beta=1.6)
 		radius = 0.55 + 0.35 * t
-		blob = T.smoothstep(radius, radius * 0.25, r + (base - 0.5) * 0.55 + (det - 0.5) * 0.25)
-		dens = blob * (0.85 - 0.45 * t)
+		blob = T.smoothstep(radius, radius * 0.12, r + (base - 0.5) * 0.55 + (det - 0.5) * 0.25)
+		dens = blob ** 0.7 * (1.0 - 0.42 * t)
 		# fake lighting from the top-left using density gradient
 		gy = np.gradient(blob, axis=0)
 		gx = np.gradient(blob, axis=1)

@@ -29,7 +29,10 @@ var _probe_target := 1.0
 var _env: Environment
 var _amb_energy := 0.38
 var _amb_color := Color(0.32, 0.35, 0.42)
+var _cam_pos := Vector3.ZERO
 const AMBIENT_DARK := Color(0.42, 0.16, 0.16)
+const SPARK_MAX := 4               ## spark showers per blackout (= VFX pool size)
+const SPARK_RANGE := 16.0          ## only spark points this close to the camera
 
 
 class ZoneState:
@@ -286,15 +289,32 @@ func _apply_zone(zs: ZoneState) -> void:
 
 
 # ---------------------------------------------------------------------------- sparks
+## Bursts at the spark points nearest to the camera only: the VFX pools (4 showers,
+## 4 flash lights) would otherwise be spent on rooms the player cannot see.
 func _spark_burst() -> void:
 	var ship := get_parent()
 	var pts: Array = ship.call(&"get_anchors", &"spark_point") if ship.has_method(&"get_anchors") else []
+	var near: Array[Node3D] = []
 	for p in pts:
 		var n3 := p as Node3D
-		if n3 == null:
-			continue
-		var t := get_tree().create_timer(_rng.randf_range(0.05, 1.3), false)
-		t.timeout.connect(_spark_at.bind(n3))
+		if n3:
+			near.append(n3)
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		_cam_pos = cam.global_position
+		near = near.filter(_is_near_camera)
+		near.sort_custom(_closer_to_camera)
+	for i in mini(near.size(), SPARK_MAX):
+		var t := get_tree().create_timer(0.05 + 0.3 * i + _rng.randf_range(0.0, 0.25), false)
+		t.timeout.connect(_spark_at.bind(near[i]))
+
+
+func _is_near_camera(n: Node3D) -> bool:
+	return n.global_position.distance_to(_cam_pos) < SPARK_RANGE
+
+
+func _closer_to_camera(a: Node3D, b: Node3D) -> bool:
+	return a.global_position.distance_squared_to(_cam_pos) < b.global_position.distance_squared_to(_cam_pos)
 
 
 func _spark_at(n3: Node3D) -> void:

@@ -2,13 +2,15 @@ extends Node3D
 ## VFX autoload check: every contract id spawns, unknown ids return null, pools recycle,
 ## tracers/decals run and everything is released afterwards.
 ##   godot --headless --path . res://tests/interior/vfx_test.tscn
-## With a display, `-- --shot=/tmp/vfx.png` also saves a contact sheet of all effects.
+## With a display, `-- --shot=/tmp/vfx.png [--shot-frames=4]` also saves a contact sheet of all
+## effects, captured that many frames after spawning (use --fixed-fps 30 for repeatable timing).
 
 const IDS := [&"sparks", &"spark_shower", &"electric_arc", &"smoke_puff", &"smoke_vent", &"steam_burst",
 	&"muzzle_flash", &"laser_impact", &"key_hit", &"key_explosion", &"breach_burst", &"food_crumbs"]
 
 var _fails := 0
 var _shot := ""
+var _shot_frames := 4
 
 
 func _check(ok: bool, msg: String) -> void:
@@ -21,6 +23,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			_shot = a.substr(7)
+		elif a.begins_with("--shot-frames="):
+			_shot_frames = maxi(1, int(a.substr(14)))
 	_run.call_deferred()
 
 
@@ -84,7 +88,7 @@ func _run() -> void:
 	vfx.call(&"spawn_decal", &"scorch", Vector3(0.0, 1.5, -0.6), Vector3(0, 0, 1))
 	vfx.call(&"spawn_decal", &"scorch", Vector3(1.2, 2.2, -0.6), Vector3(0, 0, 1))
 	if _shot != "":
-		for k in 4:
+		for k in _shot_frames:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_shot)

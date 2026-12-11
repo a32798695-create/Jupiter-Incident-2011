@@ -2,6 +2,7 @@ extends Node3D
 ## Renders the ship from a few viewpoints and saves PNGs (needs a display, e.g. xvfb-run).
 ##   godot --path . --rendering-method mobile --resolution 640x360 res://tests/interior/render_probe.tscn -- \
 ##       --out=/tmp/shots --mode=normal --views=spawn,quarters [--space=orbit] [--strip=Probes,SpaceView]
+##       [--fx=spark_shower,smoke_vent --fx-at=Anchors/SparkPoint_01 --fx-frames=18]  (VFX in context)
 ## Prints per-frame CPU timings so slow parts can be found by stripping nodes.
 
 const SHIP := "res://scenes/ship/ship_interior.tscn"
@@ -22,6 +23,10 @@ var _mode := &"normal"
 var _views: Array = ["spawn"]
 var _strip: Array = []
 var _space := &""
+var _fx: Array = []
+var _fx_at := "Anchors/SparkPoint_01"
+var _fx_frames := 18
+var _ship: Node3D
 var _cam: Camera3D
 
 
@@ -37,6 +42,12 @@ func _ready() -> void:
 			_strip = a.substr(8).split(",")
 		elif a.begins_with("--space="):
 			_space = StringName(a.substr(8))
+		elif a.begins_with("--fx="):
+			_fx = a.substr(5).split(",")
+		elif a.begins_with("--fx-at="):
+			_fx_at = a.substr(8)
+		elif a.begins_with("--fx-frames="):
+			_fx_frames = maxi(1, int(a.substr(12)))
 	DirAccess.make_dir_recursive_absolute(_out)
 	var t0 := Time.get_ticks_msec()
 	var ship: Node3D = (load(SHIP) as PackedScene).instantiate()
@@ -47,6 +58,7 @@ func _ready() -> void:
 			n.free()
 			print("[probe] stripped ", s)
 	add_child(ship)
+	_ship = ship
 	print("[probe] ship ready in %d ms" % (Time.get_ticks_msec() - t0))
 	_cam = Camera3D.new()
 	_cam.fov = 75.0
@@ -55,6 +67,8 @@ func _ready() -> void:
 	_cam.cull_mask = 0xFFFFF
 	add_child(_cam)
 	_cam.make_current()
+	if VIEWS.has(String(_views[0])):  # place the camera first: blackout sparks pick points near it
+		_cam.look_at_from_position(VIEWS[_views[0]][0], VIEWS[_views[0]][1])
 	if _mode != &"normal" and ship.has_method(&"set_lighting_mode"):
 		ship.call(&"set_lighting_mode", _mode)
 	var sv := ship.find_child("SpaceView", true, false)
@@ -64,6 +78,10 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	var vfx := get_node_or_null(^"/root/VFX")
+	if vfx and not _fx.is_empty():
+		for id: String in _fx:  # warm-up: compile the effect pipelines off-screen
+			vfx.call(&"spawn", StringName(id), Vector3(0, -60, 0), Vector3.UP)
 	for v: String in _views:
 		if not VIEWS.has(v):
 			continue
@@ -78,4 +96,24 @@ func _run() -> void:
 		print("[probe] %s: 12 frames in %d ms | draw calls %d, primitives %d, objects %d" % [v, Time.get_ticks_msec() - t0, dc, prims, objs])
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s/%s%s_%s.png" % [_out, _mode, ("_" + String(_space)) if _space != &"" else "", v])
+		if not _fx.is_empty():
+			await _shoot_fx(v)
 	get_tree().quit()
+
+
+func _shoot_fx(view: String) -> void:
+	var vfx := get_node_or_null(^"/root/VFX")
+	var at := _ship.get_node_or_null(NodePath(_fx_at)) as Node3D
+	if vfx == null or at == null:
+		push_warning("[probe] no VFX autoload or fx anchor " + _fx_at)
+		return
+	for id: String in _fx:
+		vfx.call(&"spawn", StringName(id), at.global_position, at.global_basis.y)
+	for i in _fx_frames:
+		await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("%s/%s_fx_%s.png" % [_out, _mode, view])
+	var fxs := vfx.get_node_or_null(^"Effects")
+	for e: Node in (fxs.get_children() if fxs else []):
+		if e is Node3D and (e as Node3D).visible:
+			print("[probe] active effect %s at %s" % [e.name, (e as Node3D).global_position.snappedf(0.01)])

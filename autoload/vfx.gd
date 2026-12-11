@@ -400,7 +400,7 @@ func _strip_mesh() -> ArrayMesh:
 # =============================================================================
 
 func _define_recipes() -> void:
-	var smoke_grey := Color(0.32, 0.32, 0.34, 0.5)
+	var smoke_grey := Color(0.44, 0.44, 0.46, 0.62)
 	_recipes = {
 		&"sparks": {"pool": 6, "emit": [_rs(18, 0.55, Vector2(2.5, 5.5), SPARK), _rf(0.22, 0.09, Color(1.0, 0.75, 0.4))],
 				"light": {"color": Color(1.0, 0.72, 0.38), "energy": 2.2, "range": 2.6, "time": 0.14}},
@@ -408,12 +408,12 @@ func _define_recipes() -> void:
 				_rf(0.4, 0.14, Color(1.0, 0.8, 0.5)),
 				{"amount": 8, "life": 1.6, "burst": 0.5, "vel": Vector2(0.4, 1.4), "spread": 60.0, "gravity": Vector3(0, -6.0, 0),
 					"size": Vector2(0.025, 0.025), "mat": "flash", "colors": SPARK, "life_rand": 0.4},
-				_rsm(4, 1.8, Vector2(0.2, 0.5), 0.45, Color(0.3, 0.3, 0.32, 0.35))],
+				_rsm(5, 1.8, Vector2(0.2, 0.5), 0.55, Color(0.4, 0.4, 0.42, 0.45))],
 				"light": {"color": Color(1.0, 0.7, 0.35), "energy": 3.2, "range": 3.6, "time": 0.3, "flicker": true}},
 		&"electric_arc": {"pool": 3, "arc": true, "arc_time": 0.45, "emit": [_rs(10, 0.4, Vector2(1.5, 3.5), SPARK_CYAN, 80.0, 0.05)],
 				"light": {"color": Color(0.5, 0.72, 1.0), "energy": 2.6, "range": 3.0, "time": 0.45, "flicker": true}},
-		&"smoke_puff": {"pool": 6, "emit": [_rsm(8, 1.8, Vector2(0.25, 0.7), 0.5, smoke_grey)]},
-		&"smoke_vent": {"pool": 3, "emit": [_rsm(22, 2.4, Vector2(0.8, 1.6), 0.45, Color(0.36, 0.36, 0.38, 0.42), 15.0, 0.0, 0.2)]},
+		&"smoke_puff": {"pool": 6, "emit": [_rsm(9, 1.8, Vector2(0.25, 0.7), 0.66, smoke_grey)]},
+		&"smoke_vent": {"pool": 3, "emit": [_rsm(22, 2.4, Vector2(0.8, 1.6), 0.6, Color(0.46, 0.46, 0.48, 0.5), 15.0, 0.0, 0.2)]},
 		&"steam_burst": {"pool": 3, "emit": [{"amount": 20, "life": 0.9, "burst": 0.75, "vel": Vector2(3.0, 5.0), "spread": 12.0,
 				"gravity": Vector3(0, 0.3, 0), "damp": 3.2, "size": Vector2(0.35, 0.35), "scale": Vector2(0.7, 1.2), "mat": "smoke",
 				"curve": "grow", "spin": true, "flipbook": true, "radius": 0.03,
@@ -457,7 +457,7 @@ func _rf(size: float, life: float, col: Color, mat: String = "flash") -> Diction
 
 func _rs(n: int, life: float, vel: Vector2, cols: Array, spread: float = 55.0, size: float = 0.07, grav: float = -9.8) -> Dictionary:
 	return {"amount": n, "life": life, "burst": 0.92, "vel": vel, "spread": spread, "gravity": Vector3(0, grav, 0), "damp": 0.6,
-			"size": Vector2(size * 0.16, size), "scale": Vector2(0.55, 1.15), "mat": "spark", "align": "vel", "colors": cols, "life_rand": 0.45}
+			"size": Vector2(size * 0.27, size * 1.7), "scale": Vector2(0.55, 1.15), "mat": "spark", "align": "vel", "colors": cols, "life_rand": 0.45}
 
 
 func _rsm(n: int, life: float, vel: Vector2, size: float, col: Color, spread: float = 35.0, burst: float = 0.85, rise: float = 0.15) -> Dictionary:
