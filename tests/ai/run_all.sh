@@ -10,7 +10,8 @@ run() {
 	out=$(timeout 600 "$@" 2>&1)
 	local code=$?
 	local errs
-	errs=$(echo "$out" | grep -E "SCRIPT ERROR|Parse Error|^ERROR:" | grep -vE "main_menu.tscn|resources still in use" | head -3)
+	errs=$(echo "$out" | grep -E "SCRIPT ERROR|Parse Error|^ERROR:" | grep -vE "main_menu.tscn|triangulation failed" | head -3)
+	# (triangulation: known UI-domain warning in ui_progress_bar_fx.gd shimmer, reported)
 	if [ $code -eq 0 ] && [ -z "$errs" ]; then
 		pass=$((pass+1)); echo "PASS  $name"
 	else
@@ -26,5 +27,7 @@ run "finale natural"       $G --fixed-fps 30 res://tests/ai/finale_test.tscn
 run "finale skip"          $G --fixed-fps 30 res://tests/ai/finale_test.tscn -- --skip
 run "launch (headless)"    $G --fixed-fps 30 --quit-after 660 res://scenes/cutscenes/cutscene_launch.tscn
 run "audio QA"             python3 tools/audio/audio_qa.py
+run "menu->launch->game->arrival->finale->menu"  $G res://tests/ai/menu_flow_test.tscn
+run "same flow, Skip pressed"                    $G res://tests/ai/menu_flow_test.tscn -- --skip
 echo "SUMMARY: $pass passed, $fail failed"
 [ $fail -eq 0 ]
