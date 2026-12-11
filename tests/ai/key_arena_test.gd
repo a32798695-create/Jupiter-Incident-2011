@@ -28,7 +28,7 @@ var _stuck: Dictionary = {}
 
 
 func _ready() -> void:
-	_review = "--review" in OS.get_cmdline_user_args()
+	_review = "--review" in OS.get_cmdline_user_args() or OS.has_feature("movie")
 	world = Node3D.new()
 	world.set_script(load("res://tests/ai/test_world.gd"))
 	add_child(world)

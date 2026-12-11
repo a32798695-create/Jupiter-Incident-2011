@@ -45,6 +45,9 @@ const DUCK_MUSIC_DB := -9.0
 const DUCK_AMBIENCE_DB := -5.0
 const DUCK_ATTACK := 0.12
 const DUCK_RELEASE := 0.7
+## The same VO line requested again within this many seconds is ignored (a
+## cutscene and gameplay may both announce e.g. vo_orbit).
+const VOICE_REPEAT_GUARD := 15.0
 
 var _entries: Dictionary = BANK.SOUNDS
 var _streams: Dictionary = {}          # StringName -> Array[AudioStream]
@@ -53,6 +56,7 @@ var _warned: Dictionary = {}           # StringName -> true
 var _requested: Array[String] = []     # threaded preloads not yet fetched
 var _path_cache: Dictionary = {}       # path -> AudioStream (fetched preloads)
 var _movie_mode: bool = OS.has_feature("movie")
+var _voice_last_ms: Dictionary = {}     # voice id -> ticks msec of last request
 
 var _pool3d: Array[AudioStreamPlayer3D] = []
 var _pool3d_id: Array[StringName] = []
@@ -155,6 +159,10 @@ func play_voice(id: StringName) -> Node:
 	var e := _entry(id)
 	if e.is_empty():
 		return null
+	var now := Time.get_ticks_msec()
+	if _voice_queue.has(id) or (_voice_last_ms.has(id) and now - int(_voice_last_ms[id]) < int(VOICE_REPEAT_GUARD * 1000.0)):
+		return null
+	_voice_last_ms[id] = now
 	var busy := -1
 	for i in _voice_players.size():
 		if _voice_players[i].playing:

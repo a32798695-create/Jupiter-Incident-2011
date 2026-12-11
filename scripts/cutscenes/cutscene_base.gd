@@ -140,6 +140,22 @@ func _advance_clock(delta: float) -> void:
 	time = maxf(time, nt)
 
 
+## Jump the timeline forward to t WITHOUT firing the cues in between.
+func jump_to(t: float) -> void:
+	time = maxf(time, t)
+	while _cue_i < _cues.size() and float(_cues[_cue_i][0]) < time:
+		_cue_i += 1
+
+
+## Hide «ПРОПУСТИТЬ ›» for good (e.g. once an end screen is up).
+func hide_skip() -> void:
+	_skipping = true
+	if _skip != null and _skip.visible:
+		var tw := create_tween()
+		tw.tween_property(_skip, "modulate:a", 0.0, 0.3)
+		tw.tween_callback(_skip.hide)
+
+
 # --- camera -----------------------------------------------------------------
 
 func shake(strength: float, duration: float) -> void:
