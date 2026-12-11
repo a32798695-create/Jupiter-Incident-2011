@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/ship_food.gd" id="1_cg2s2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_juice_pouch.res" id="2_5cguf"]
+[ext_resource type="ArrayMesh" path="res://assets/models/generated/props/food_juice_straw.res" id="3_8k0hc"]
+
+[node name="FoodJuice" type="Node3D" unique_id=116710470]
+script = ExtResource("1_cg2s2")
+food_id = &"food_juice"
+
+[node name="Model" type="Node3D" parent="." unique_id=1747081681]
+
+[node name="Pouch" type="MeshInstance3D" parent="Model" unique_id=184077840]
+cast_shadow = 0
+mesh = ExtResource("2_5cguf")
+metadata/bite_xf = [Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.78, 0, 0, 0), Transform3D(1.01, 0, 0, 0, 0.995, 0, 0, 0, 0.55, 0, 0, 0), Transform3D(1.02, 0, 0, 0, 0.985, 0, 0, 0, 0.3, 0, 0, 0)]
+
+[node name="Straw" type="MeshInstance3D" parent="Model" unique_id=1249385340]
+cast_shadow = 0
+mesh = ExtResource("3_8k0hc")
+
+[node name="MouthPoint" type="Marker3D" parent="." unique_id=946368028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.116, 0)

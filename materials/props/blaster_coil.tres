@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/props/blaster_fx.gdshader" id="1_x36kh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_x36kh")
+shader_parameter/mode = 0
+shader_parameter/base_color = null
+shader_parameter/glow_color = null
+shader_parameter/glow_energy = null
+shader_parameter/idle_glow = null
+shader_parameter/heat_color = null
+shader_parameter/heat_energy = null
+shader_parameter/metal_roughness = null
