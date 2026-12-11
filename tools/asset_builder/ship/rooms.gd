@@ -65,7 +65,7 @@ static func lights_for(ctx: Object, zone: String, r: Array, pts: Array, energy: 
 	var out := []
 	for p: Vector2 in pts:
 		out.append(p)
-		ctx.add_light(zone, "main", Vector3(p.x, r[4] - 0.35, p.y), {"range": rng, "energy": energy, "color": color})
+		ctx.add_light(zone, "main", Vector3(p.x, r[4] - 0.35, p.y), {"range": rng * 1.3, "energy": energy * 1.2, "color": color})
 	return out
 
 

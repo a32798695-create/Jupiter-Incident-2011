@@ -275,7 +275,9 @@ static func make_environment() -> Environment:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.32, 0.35, 0.42)
-	env.ambient_light_energy = 0.22
+	env.ambient_light_energy = 0.38
+	env.set_meta(&"ambient_base_energy", env.ambient_light_energy)
+	env.set_meta(&"ambient_base_color", env.ambient_light_color)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.05
@@ -384,7 +386,7 @@ static func assemble(ctx: Object, meshes: Dictionary, navmesh: NavigationMesh) -
 		else:
 			var o := OmniLight3D.new()
 			o.omni_range = rng
-			o.omni_attenuation = 1.2
+			o.omni_attenuation = 0.9
 			o.position = d["pos"]
 			l = o
 		l.name = "%s_%s_%02d" % [role.capitalize(), zone.to_pascal_case(), counters[key]]

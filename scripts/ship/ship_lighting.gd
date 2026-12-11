@@ -26,6 +26,10 @@ var _rng := RandomNumberGenerator.new()
 var _time := 0.0
 var _probe_level := 1.0
 var _probe_target := 1.0
+var _env: Environment
+var _amb_energy := 0.38
+var _amb_color := Color(0.32, 0.35, 0.42)
+const AMBIENT_DARK := Color(0.42, 0.16, 0.16)
 
 
 class ZoneState:
@@ -61,6 +65,12 @@ func _ready() -> void:
 			_bind_light(c)
 	for n in ship.find_children("*", "ReflectionProbe", true, false):
 		_probes.append(n as ReflectionProbe)
+	var we := ship.get_node_or_null(^"WorldEnvironment") as WorldEnvironment
+	if we and we.environment:
+		_env = we.environment
+		# base values live in metadata so a reloaded (cached) environment is not drifted
+		_amb_energy = float(_env.get_meta(&"ambient_base_energy", _env.ambient_light_energy))
+		_amb_color = _env.get_meta(&"ambient_base_color", _env.ambient_light_color)
 	_apply_all(true)
 
 
@@ -210,6 +220,7 @@ func _process(delta: float) -> void:
 		_probe_level = move_toward(_probe_level, _probe_target, delta * 0.8)
 		for p in _probes:
 			p.intensity = _probe_level
+		_apply_ambient()
 	# alarm pulse on the emergency lamps (emission only, cheap)
 	if mode == &"alarm" or mode == &"blackout":
 		var pulse := 0.55 + 0.45 * sin(_time * 5.0)
@@ -226,6 +237,15 @@ func _apply_all(force: bool) -> void:
 		_apply_zone(zs)
 	for p in _probes:
 		p.intensity = _probe_level
+	_apply_ambient()
+
+
+## Ambient follows the probe level: dim and reddish in a blackout, full in normal mode.
+func _apply_ambient() -> void:
+	if _env == null:
+		return
+	_env.ambient_light_energy = _amb_energy * (0.25 + 0.75 * _probe_level)
+	_env.ambient_light_color = AMBIENT_DARK.lerp(_amb_color, clampf(_probe_level * 1.25 - 0.15, 0.0, 1.0))
 
 
 func _apply_zone(zs: ZoneState) -> void:

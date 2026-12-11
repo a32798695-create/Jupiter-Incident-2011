@@ -685,7 +685,7 @@ static func corridor(mb: MB, ctx: Object, zone: String, z0: float, z1: float, hw
 	var nl := maxi(1, int(round((z1 - z0) / lamp_every)))
 	for k in nl:
 		var z := lerpf(z0, z1, (k + 0.5) / nl)
-		ctx.add_light(zone, "main", Vector3(0, h - 0.45, z), {"range": 4.6, "energy": 1.1})
+		ctx.add_light(zone, "main", Vector3(0, h - 0.45, z), {"range": 5.6, "energy": 1.25})
 	ctx.add_light(zone, "emergency", Vector3(0, h - 0.3, (z0 + z1) * 0.5), {"range": maxf(5.0, (z1 - z0) * 0.6), "energy": 0.9})
 
 
