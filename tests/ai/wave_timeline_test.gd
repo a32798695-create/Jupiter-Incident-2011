@@ -26,6 +26,7 @@ var _perf_max: int = 0
 var _perf_alive: int = 0
 var _last_tick: int = 0
 var _perf_t: float = 0.0
+var _t: float = 0.0
 
 
 func _ready() -> void:
@@ -70,9 +71,16 @@ func _on_enemy_spawned(enemy: Node3D) -> void:
 
 func _physics_process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
+	if _phase >= 1:
+		_t += _delta
+		if _t > 90.0 and _phase < 3:
+			print("FAIL watchdog: timeline did not complete")
+			_phase = 3
+			_finish.call_deferred()
+			return
 	match _phase:
 		1:
-			if float(spawner.get(&"elapsed")) >= 44.0:
+			if _all_spawned > 0 and _t >= 44.0:
 				Engine.time_scale = 1.0
 				_phase = 2
 				_last_tick = now
