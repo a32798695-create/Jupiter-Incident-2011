@@ -10,10 +10,10 @@ extends SpotLight3D
 
 signal toggled_on(on: bool)
 
-@export var base_energy: float = 3.4
+@export var base_energy: float = 6.0
 @export var min_energy_factor: float = 0.28
 @export var flicker_strength: float = 0.07
-@export var use_projector: bool = true
+@export var use_projector: bool = false # the cookie dimmed the beam to near-invisible on Mobile
 
 var _on := false
 var _on_t := 0.0

@@ -41,7 +41,7 @@ func play_muzzle_flash() -> void:
 		return
 	_flash_time = 0.06
 	_flash_light.visible = true
-	_flash_light.light_energy = 2.4
+	_flash_light.light_energy = 1.3
 	_flash_quads.visible = true
 	_flash_quads.rotation.z = randf() * TAU
 	_flash_quads.scale = Vector3.ONE * randf_range(0.8, 1.25)
@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 	else:
 		var k := _flash_time / 0.06
-		_flash_light.light_energy = 2.4 * k
+		_flash_light.light_energy = 1.3 * k
 		_flash_mat.albedo_color.a = k
 
 
@@ -155,7 +155,7 @@ func _build() -> void:
 	# Muzzle flash: short-lived light + two crossed additive quads.
 	_flash_light = OmniLight3D.new()
 	_flash_light.light_color = Color(0.45, 0.9, 1.0)
-	_flash_light.omni_range = 3.5
+	_flash_light.omni_range = 2.6
 	_flash_light.light_energy = 0.0
 	_flash_light.visible = false
 	_flash_light.shadow_enabled = false

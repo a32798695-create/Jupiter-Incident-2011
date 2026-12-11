@@ -11,7 +11,7 @@ const VIEW_LAYER_BITS: int = 1 << 1
 const MASK_WORLD: int = 1
 
 ## Where the weapon's Grip marker sits in camera space (m).
-@export var hand_position: Vector3 = Vector3(0.15, -0.172, -0.25)
+@export var hand_position: Vector3 = Vector3(0.165, -0.185, -0.29)
 ## Rest rotation of the weapon (degrees, x pitch, y yaw, z roll).
 @export var hand_rotation_deg: Vector3 = Vector3(1.2, 2.2, 0.0)
 @export var sway_rot_per_dps: float = 0.012

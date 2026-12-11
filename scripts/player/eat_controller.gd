@@ -10,9 +10,9 @@ signal started(food_id: StringName)
 signal finished(food_id: StringName)
 
 ## Mouth position in camera space.
-@export var mouth_offset: Vector3 = Vector3(0.0, -0.075, -0.1)
+@export var mouth_offset: Vector3 = Vector3(0.0, -0.1, -0.15)
 ## "Looking at it" position in camera space.
-@export var hold_offset: Vector3 = Vector3(0.06, -0.145, -0.29)
+@export var hold_offset: Vector3 = Vector3(0.07, -0.16, -0.33)
 @export var start_offset: Vector3 = Vector3(0.16, -0.5, -0.3)
 @export var move_speed_multiplier: float = 0.55
 @export var duration_scale: float = 1.0

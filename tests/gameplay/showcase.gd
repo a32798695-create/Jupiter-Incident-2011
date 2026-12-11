@@ -55,7 +55,7 @@ func start_game(phase: int) -> void:
 func face_device(anchor_id: StringName, device_id: StringName) -> void:
 	var a := GPShipQuery.get_anchor(game.ship, anchor_id)
 	var f := GPShipQuery.flat_forward(a)
-	player.teleport_to(a.global_position, atan2(-f.x, -f.z))
+	player.teleport_to(a.global_position - f * 0.75, atan2(-f.x, -f.z))
 	player.look_at_point((game.devices[device_id] as GPInteractable).get_focus_point())
 	await wait_sec(0.35)
 
@@ -126,7 +126,7 @@ func _blackout() -> void:
 	mg.flip_breaker(mg.get_next_breaker())
 	await wait_sec(0.25)
 	var wrong := 0
-	while wrong == mg.get_next_breaker():
+	while wrong == mg.get_next_breaker() or mg.sequence.slice(0, mg.step).has(wrong):
 		wrong += 1
 	mg.flip_breaker(wrong)
 	await wait_sec(0.08)
