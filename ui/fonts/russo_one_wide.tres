@@ -1,0 +1,9 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://ui/fonts/RussoOne-Regular.ttf" id="1_hdojx"]
+[ext_resource type="FontFile" path="res://ui/fonts/Exo2-Bold.ttf" id="2_4fq14"]
+
+[resource]
+fallbacks = Array[Font]([ExtResource("2_4fq14")])
+base_font = ExtResource("1_hdojx")
+spacing_glyph = 4
