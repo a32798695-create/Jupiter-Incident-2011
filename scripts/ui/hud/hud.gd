@@ -32,6 +32,8 @@ var _gain: Label
 
 var _visible_requested: bool = true
 var _in_cutscene: bool = false
+## The breaker mini-task (CanvasLayer 25) has its own O2 meter; the HUD steps aside.
+var _in_minigame: bool = false
 var _game_over: bool = false
 var _eating: bool = false
 var _weapon: bool = false
@@ -272,6 +274,12 @@ func _connect_events() -> void:
 	Events.hud_visibility_requested.connect(_on_visibility_requested)
 	Events.cutscene_started.connect(_on_cutscene_started)
 	Events.cutscene_finished.connect(_on_cutscene_finished)
+	Events.breaker_minigame_opened.connect(func() -> void:
+		_in_minigame = true
+		_update_visibility())
+	Events.breaker_minigame_closed.connect(func(_ok: bool) -> void:
+		_in_minigame = false
+		_update_visibility())
 	Events.game_over.connect(_on_game_over)
 	Events.game_won.connect(_on_game_won)
 
@@ -424,7 +432,7 @@ func _set_eating(on: bool) -> void:
 
 
 func _update_visibility() -> void:
-	var want := _visible_requested and not _in_cutscene and not _game_over
+	var want := _visible_requested and not _in_cutscene and not _in_minigame and not _game_over
 	if want == _root.visible and (_root.modulate.a >= 1.0 or not want):
 		return
 	var tw := _root.create_tween()
