@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/player/survival.gd" id="2_survival"]
+[ext_resource type="Script" path="res://scripts/player/interactor.gd" id="3_interactor"]
+[ext_resource type="Script" path="res://scripts/player/blaster_controller.gd" id="4_blaster"]
+[ext_resource type="Script" path="res://scripts/player/eat_controller.gd" id="5_eat"]
+[ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="6_rig"]
+[ext_resource type="Script" path="res://scripts/player/flashlight.gd" id="7_flashlight"]
+[ext_resource type="Script" path="res://scripts/player/viewmodel.gd" id="8_viewmodel"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.35
+height = 1.8
+
+[node name="Player" type="CharacterBody3D" groups=["player"]]
+collision_layer = 2
+collision_mask = 1
+floor_constant_speed = true
+floor_max_angle = 0.802851
+floor_snap_length = 0.35
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="Survival" type="Node" parent="."]
+script = ExtResource("2_survival")
+
+[node name="Interactor" type="Node" parent="."]
+script = ExtResource("3_interactor")
+
+[node name="BlasterController" type="Node" parent="."]
+script = ExtResource("4_blaster")
+
+[node name="EatController" type="Node" parent="."]
+script = ExtResource("5_eat")
+
+[node name="Head" type="Node3D" parent="."]
+top_level = true
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0)
+
+[node name="CameraRig" type="Node3D" parent="Head"]
+script = ExtResource("6_rig")
+
+[node name="Camera3D" type="Camera3D" parent="Head/CameraRig"]
+current = true
+fov = 75.0
+near = 0.03
+far = 6000.0
+
+[node name="Flashlight" type="SpotLight3D" parent="Head/CameraRig/Camera3D" groups=["quality_shadow_ultra"]]
+transform = Transform3D(0.99973, 0, 0.0232, 0, 1, 0, -0.0232, 0, 0.99973, -0.14, -0.06, 0.02)
+visible = false
+light_color = Color(1, 0.94, 0.84, 1)
+light_energy = 0.0
+light_specular = 0.35
+light_cull_mask = 524287
+spot_range = 19.0
+spot_angle = 31.0
+script = ExtResource("7_flashlight")
+
+[node name="ViewmodelFill" type="OmniLight3D" parent="Head/CameraRig/Camera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.12, 0.08)
+light_color = Color(0.78, 0.86, 1, 1)
+light_energy = 0.32
+light_specular = 0.25
+light_cull_mask = 2
+omni_range = 1.2
+omni_attenuation = 1.2
+
+[node name="Viewmodel" type="Node3D" parent="Head/CameraRig/Camera3D"]
+script = ExtResource("8_viewmodel")
