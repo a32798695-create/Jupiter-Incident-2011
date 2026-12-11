@@ -200,9 +200,9 @@ func _update_jupiter(t: float) -> void:
 	var up := tang.cross(inward).normalized()
 	if t < T_TURN:
 		var kk := AICineUtil.seg(t, 0.0, T_TURN)
-		var from := p - inward * (70.0 - 12.0 * kk) + tang * 48.0 + up * 16.0
-		cam_xform = AICineUtil.look(from, p.lerp(Vector3.ZERO, 0.05), 2.0)
-		cam_fov = 44.0
+		var from := p - inward * 58.0 + tang * (40.0 - 10.0 * kk) + up * 12.0
+		cam_xform = AICineUtil.look(from, p + inward * 28.0, 2.0)
+		cam_fov = 46.0
 	elif t < T_IGNITE:
 		var from := p + tang * 52.0 + up * 8.0 - inward * 12.0
 		cam_xform = AICineUtil.look(from, p, 0.0)
