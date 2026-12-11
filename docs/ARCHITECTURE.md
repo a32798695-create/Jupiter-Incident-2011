@@ -49,7 +49,7 @@ player gets the blaster immediately and waves start after 2 s). Command line:
 ### 1.3 Survival rules (Gameplay)
 * **Health** 100. Key hit = **−25 HP** (+ ~0.8 s invulnerability). 0 → death.
 * **Hunger** starts at **100**, **−1 every 3 s**. Food restores it (+15…+40). At 0 → health drains slowly (death reason `&"starvation"`).
-* **Oxygen** 100, stable; during `BLACKOUT` drains so that the player has **~75 s** to restore power; regenerates after power is restored. 0 → `&"suffocation"` death.
+* **Oxygen** 100, stable; during `BLACKOUT` drains so that the player has **~70 s** (`GPSurvival.oxygen_blackout_duration`) to restore power; regenerates after power is restored. 0 → `&"suffocation"` death.
 * **Energy** 100; drains during `BLACKOUT` (flashlight dims when low); regenerates after.
 
 ### 1.4 Wave timeline (AI, strict, measured from `Events.enemy_attack_started`)

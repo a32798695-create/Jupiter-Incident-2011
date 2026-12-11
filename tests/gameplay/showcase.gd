@@ -60,6 +60,64 @@ func face_device(anchor_id: StringName, device_id: StringName) -> void:
 	await wait_sec(0.35)
 
 
+## Ship-agnostic standing spot near a world point: the closest navmesh point on
+## the floor (real ship), else `target + fallback_offset` (navmesh-less fallback ship).
+func stand_near(target: Vector3, fallback_offset: Vector3) -> Vector3:
+	var map := player.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_regions(map).size() > 0:
+		var p := NavigationServer3D.map_get_closest_point(map, target)
+		if Vector2(p.x - target.x, p.z - target.z).length() < 1.6:
+			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.6, p + Vector3.DOWN * 2.0, 1)
+			var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+			return Vector3(p.x, float(hit.position.y) if hit else p.y, p.z)
+	return target + fallback_offset
+
+
+func yaw_towards(from: Vector3, to: Vector3) -> float:
+	var d := to - from
+	return atan2(-d.x, -d.z)
+
+
+## Horizontal direction with the longest free line of sight at eye height.
+func clear_direction(from: Vector3) -> Dictionary:
+	var best := {"dir": Vector3.FORWARD, "dist": 0.0}
+	var space := player.get_world_3d().direct_space_state
+	var eye := from + Vector3.UP * 1.6
+	for i in 24:
+		var a := TAU * float(i) / 24.0
+		var dir := Vector3(sin(a), 0.0, -cos(a))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + dir * 12.0, 1))
+		var dist := eye.distance_to(hit.position) if hit else 12.0
+		if dist > float(best.dist):
+			best = {"dir": dir, "dist": dist}
+	return best
+
+
+## Nearest live enemy within 10 m that the player can see (world layer only).
+func wait_for_visible_enemy(timeout: float) -> Node3D:
+	var t := 0.0
+	while t <= timeout:
+		var eye := player.get_eye_position()
+		var best: Node3D = null
+		var best_d := 10.0
+		for n in get_tree().get_nodes_in_group(&"enemy"):
+			var e := n as Node3D
+			if e == null or (e.has_method(&"is_dead") and e.call(&"is_dead")):
+				continue
+			var d := eye.distance_to(e.global_position)
+			if d >= best_d:
+				continue
+			var q := PhysicsRayQueryParameters3D.create(eye, e.global_position, 1)
+			if player.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+				best = e
+				best_d = d
+		if best:
+			return best
+		await wait_sec(0.2)
+		t += 0.2
+	return null
+
+
 func tap(action: StringName) -> void:
 	Input.action_press(action)
 	await get_tree().process_frame
@@ -95,9 +153,8 @@ func _cruise() -> void:
 	Input.action_release(&"interact")
 	await wait_sec(1.4)
 	var item := game.food.get_nearest_food(player.global_position, &"quarters")
-	var stand := item.global_position
-	stand.y = 0.0
-	player.teleport_to(stand + Vector3(0.0, 0.0, -0.9), PI)
+	var stand := stand_near(item.global_position, Vector3(0.0, -item.global_position.y, -0.9))
+	player.teleport_to(stand, yaw_towards(stand, item.global_position))
 	player.look_at_point(item.get_focus_point())
 	await wait_sec(0.4)
 	await shot("a5_food_focus")
@@ -152,18 +209,30 @@ func _invasion() -> void:
 		await wait_sec(0.28)
 		await shot("c1_equip_%d" % i)
 	await wait_sec(0.8)
-	var target := Vector3(0.0, 1.5, -7.0)
-	player.teleport_to(Vector3(0.0, 0.0, 0.0), 0.0)
-	player.look_at_point(target)
+	# Face the nearest visible key (the waves are already flying in); otherwise
+	# aim down the longest free line of sight.
+	var key := await wait_for_visible_enemy(4.0)
+	if key:
+		player.look_at_point(key.global_position)
+	else:
+		var lane := clear_direction(player.global_position)
+		player.look_at_point(player.get_eye_position() + (lane.dir as Vector3) * 6.0)
 	await wait_sec(0.3)
 	await shot("c2_ready")
 	Input.action_press(&"fire")
 	for i in 3:
+		if key and is_instance_valid(key) and not key.call(&"is_dead"):
+			player.look_at_point(key.global_position)
 		await get_tree().process_frame
 		await shot("c3_fire_%d" % i)
 		await wait_sec(0.1)
 	await wait_sec(0.4)
 	Input.action_release(&"fire")
+	key = await wait_for_visible_enemy(2.0)
+	if key:
+		player.look_at_point(key.global_position)
+		await wait_sec(0.2)
+		await shot("c3b_keys")
 	await tap(&"reload")
 	for i in 4:
 		await wait_sec(0.35)
