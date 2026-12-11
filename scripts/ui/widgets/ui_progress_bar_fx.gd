@@ -60,12 +60,18 @@ func _draw() -> void:
 			x += segment_width
 		# Travelling shimmer.
 		var sx := fposmod(_time * 260.0, inner.size.x + 160.0) - 80.0
-		if sx < w:
+		# Clamp the slanted band to the filled part; skip it when either edge
+		# collapses (a degenerate quad fails triangulation and logs an error).
+		var tl := clampf(sx + 18.0, 0.0, w)
+		var tr := clampf(sx + 48.0, 0.0, w)
+		var br := clampf(sx + 30.0, 0.0, w)
+		var bl := clampf(sx, 0.0, w)
+		if tr - tl >= 1.0 and br - bl >= 1.0:
 			var band := PackedVector2Array([
-				Vector2(inner.position.x + sx + 18.0, inner.position.y),
-				Vector2(inner.position.x + minf(sx + 48.0, w), inner.position.y),
-				Vector2(inner.position.x + minf(sx + 30.0, w), inner.end.y),
-				Vector2(inner.position.x + sx, inner.end.y),
+				Vector2(inner.position.x + tl, inner.position.y),
+				Vector2(inner.position.x + tr, inner.position.y),
+				Vector2(inner.position.x + br, inner.end.y),
+				Vector2(inner.position.x + bl, inner.end.y),
 			])
 			draw_colored_polygon(band, Color(1, 1, 1, 0.22))
 		# Bright head.
