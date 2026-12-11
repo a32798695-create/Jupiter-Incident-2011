@@ -1,7 +1,7 @@
 extends Node3D
 ## Renders the ship from a few viewpoints and saves PNGs (needs a display, e.g. xvfb-run).
 ##   godot --path . --rendering-method mobile --resolution 640x360 res://tests/interior/render_probe.tscn -- \
-##       --out=/tmp/shots --mode=normal --views=spawn,quarters [--strip=Probes,SpaceView]
+##       --out=/tmp/shots --mode=normal --views=spawn,quarters [--space=orbit] [--strip=Probes,SpaceView]
 ## Prints per-frame CPU timings so slow parts can be found by stripping nodes.
 
 const SHIP := "res://scenes/ship/ship_interior.tscn"
@@ -21,6 +21,7 @@ var _out := "/tmp"
 var _mode := &"normal"
 var _views: Array = ["spawn"]
 var _strip: Array = []
+var _space := &""
 var _cam: Camera3D
 
 
@@ -34,6 +35,8 @@ func _ready() -> void:
 			_views = a.substr(8).split(",")
 		elif a.begins_with("--strip="):
 			_strip = a.substr(8).split(",")
+		elif a.begins_with("--space="):
+			_space = StringName(a.substr(8))
 	DirAccess.make_dir_recursive_absolute(_out)
 	var t0 := Time.get_ticks_msec()
 	var ship: Node3D = (load(SHIP) as PackedScene).instantiate()
@@ -54,6 +57,9 @@ func _ready() -> void:
 	_cam.make_current()
 	if _mode != &"normal" and ship.has_method(&"set_lighting_mode"):
 		ship.call(&"set_lighting_mode", _mode)
+	var sv := ship.find_child("SpaceView", true, false)
+	if _space != &"" and sv and sv.has_method(&"set_mode"):
+		sv.call(&"set_mode", _space, true)
 	_run.call_deferred()
 
 
@@ -71,5 +77,5 @@ func _run() -> void:
 		var objs := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
 		print("[probe] %s: 12 frames in %d ms | draw calls %d, primitives %d, objects %d" % [v, Time.get_ticks_msec() - t0, dc, prims, objs])
 		var img := get_viewport().get_texture().get_image()
-		img.save_png("%s/%s_%s.png" % [_out, _mode, v])
+		img.save_png("%s/%s%s_%s.png" % [_out, _mode, ("_" + String(_space)) if _space != &"" else "", v])
 	get_tree().quit()
