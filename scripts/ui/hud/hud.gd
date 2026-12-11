@@ -188,7 +188,10 @@ func _apply_touch_layout() -> void:
 	_anchor(_missions, Vector4(1, 0, 1, 0), Vector4(-PAD - UIMissionPanel.WIDTH, top, -PAD, top))
 	_missions.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	if touch:
-		_anchor(_ammo, Vector4(1, 1, 1, 1), Vector4(-PAD - 250, -486, -PAD - 6, -394))
+		# Bottom-right corner, under the FIRE button (its bottom edge sits at
+		# 98 px * touch_scale above the safe bottom), clear of the reload button.
+		var ts: float = Settings.touch_scale
+		_anchor(_ammo, Vector4(1, 1, 1, 1), Vector4(-PAD - 250, -(98.0 * ts - 4.0), -PAD, -4))
 		_anchor(_subs, Vector4(0.5, 1, 0.5, 1), Vector4(-330, -152, 330, -150))
 	else:
 		_anchor(_ammo, Vector4(1, 1, 1, 1), Vector4(-PAD - 250, -110, -PAD, -18))
@@ -196,6 +199,7 @@ func _apply_touch_layout() -> void:
 	_subs.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_subs.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_prompt.show_key = not touch
+	_nav.edge_max_y_ratio = 0.46 if touch else 1.0
 	_ammo.show_key_hint = not touch
 	_layout_banner()
 
@@ -213,6 +217,7 @@ func _layout_banner() -> void:
 
 func _apply_settings() -> void:
 	_fps.visible = Settings.show_fps
+	_apply_touch_layout()
 	set_process(true)
 
 

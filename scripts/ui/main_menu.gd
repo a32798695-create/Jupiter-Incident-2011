@@ -95,6 +95,13 @@ func _process(delta: float) -> void:
 	_update_title_fx(delta)
 
 
+func _exit_tree() -> void:
+	# Never leave a threaded request dangling (it would leak at exit).
+	if _rocket_state == 1:
+		ResourceLoader.load_threaded_get(ModelUtil.ROCKET)
+		_rocket_state = 3
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_handle_back()
@@ -254,7 +261,7 @@ func _request_rocket() -> void:
 	if not ResourceLoader.exists(ModelUtil.ROCKET):
 		_rocket_state = 3
 		return
-	var err := ResourceLoader.load_threaded_request(ModelUtil.ROCKET, "", true)
+	var err := ResourceLoader.load_threaded_request(ModelUtil.ROCKET)
 	_rocket_state = 1 if err == OK else 3
 
 

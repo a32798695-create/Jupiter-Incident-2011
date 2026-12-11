@@ -370,8 +370,7 @@ func _layout_overlay() -> void:
 	var k := canvas_size / win_size
 	_overlay_container.position = Vector2.ZERO
 	_overlay_container.scale = k
-	_overlay_container.size = win_size
-	_overlay_viewport.size = Vector2i(win_size)
+	_overlay_container.size = win_size # stretch: the SubViewport follows (window pixels)
 	_overlay_viewport.size_2d_override = Vector2i(canvas_size.round())
 
 

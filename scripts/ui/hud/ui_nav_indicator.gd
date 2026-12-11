@@ -10,6 +10,9 @@ const TARGET_LIFT := 0.35
 var target: Node3D = null
 var label_text: String = ""
 var margins := Rect2()   ## safe-area margins (left, top, right, bottom)
+## Edge arrows on the left/right edges never go below this fraction of the
+## height (touch mode keeps them above the on-screen buttons).
+var edge_max_y_ratio: float = 1.0
 
 var _font: Font
 var _font_dist: Font
@@ -20,7 +23,7 @@ var _appear: float = 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_font = UIPalette.font(UIPalette.FONT_SEMIBOLD)
 	_font_dist = UIPalette.font(UIPalette.FONT_TITLE)
 	_arrow = UIIcons.get_icon(&"nav_arrow", 30.0)
@@ -86,6 +89,8 @@ func _draw() -> void:
 	var kx := half_size.x / maxf(absf(dir.x), 0.0001)
 	var ky := half_size.y / maxf(absf(dir.y), 0.0001)
 	var p := c + dir * minf(kx, ky)
+	if kx <= ky:
+		p.y = minf(p.y, view.size.y * edge_max_y_ratio)
 	var ang := dir.angle() + PI * 0.5
 	draw_circle(p, 24.0, Color(0, 0.02, 0.05, 0.45 * a))
 	draw_arc(p, 24.0, 0.0, TAU, 32, UIPalette.with_alpha(col, 0.5 * a), 1.5, true)
