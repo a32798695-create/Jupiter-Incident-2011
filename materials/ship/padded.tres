@@ -1,0 +1,27 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ship/ship_surface.gdshader" id="1_o2inf"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/padded_albedo.png" id="2_bfkq2"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/padded_normal.png" id="3_ovddp"]
+[ext_resource type="Texture2D" path="res://assets/textures/ship/padded_orm.png" id="4_5518t"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_o2inf")
+shader_parameter/albedo_tex = ExtResource("2_bfkq2")
+shader_parameter/normal_tex = ExtResource("3_ovddp")
+shader_parameter/orm_tex = ExtResource("4_5518t")
+shader_parameter/uv_scale = 2.0
+shader_parameter/normal_strength = null
+shader_parameter/roughness_mul = null
+shader_parameter/roughness_add = null
+shader_parameter/metallic_mul = null
+shader_parameter/metallic_add = null
+shader_parameter/wear_color = null
+shader_parameter/wear_amount = 0.0
+shader_parameter/ao_strength = null
+shader_parameter/ao_albedo = null
+shader_parameter/ao_light_affect = null
+shader_parameter/dirt_color = null
+shader_parameter/dirt_strength = 0.3
+shader_parameter/specular_amount = 0.25

@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ship/ship_light.gdshader" id="1_uiier"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_uiier")
+shader_parameter/light_color = Color(0.86, 0.93, 1, 1)
+shader_parameter/energy = 4.5
+shader_parameter/power = 1.0
+shader_parameter/off_color = null
+shader_parameter/roughness = null
+shader_parameter/beacon_speed = null

@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/props/console_screen.gdshader" id="1_tgwar"]
+[ext_resource type="Texture2D" path="res://assets/textures/props/screens_atlas.png" id="2_clsxc"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_tgwar")
+shader_parameter/screen_tex = ExtResource("2_clsxc")
+shader_parameter/slot_rect = Vector4(0.25, 0, 0.5, 0.3125)
+shader_parameter/word_rect = null
+shader_parameter/digits_rect = Vector4(0, 0.9375, 0.25, 1)
+shader_parameter/state = null
+shader_parameter/progress = null
+shader_parameter/power = null
+shader_parameter/energy = null
+shader_parameter/screen_aspect = 1.28
+shader_parameter/sweep = 1.0
+shader_parameter/radar_center = null
+shader_parameter/radar_radius = null
+shader_parameter/state_age = null
+shader_parameter/tint = Color(0.45, 0.9, 1, 1)
+shader_parameter/accent_color = null
+shader_parameter/success_color = null
+shader_parameter/alarm_color = null
