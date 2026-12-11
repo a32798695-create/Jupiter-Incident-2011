@@ -210,10 +210,10 @@ func _update(_delta: float) -> void:
 	if t < T_FLIP:
 		# Chase from behind/above: the giant planet ahead, ship in the lower third.
 		var k := AICineUtil.seg(t, 0.0, T_FLIP)
-		var from := p - v * (62.0 - 14.0 * k) + up * 14.0 + side * 9.0
-		var target := p.lerp(Vector3.ZERO, 0.06)
+		var from := p - v * (64.0 - 14.0 * k) + up * 7.0 + side * 10.0
+		var target := p + (-p).normalized() * 260.0 - up * 14.0
 		cam_xform = AICineUtil.look(from, target, -3.0)
-		cam_fov = 38.0
+		cam_fov = 44.0
 	elif t < T_ORBIT:
 		var k := AICineUtil.seg(t, T_FLIP, T_ORBIT)
 		var from := p + side * (70.0 + 30.0 * k) + up * (10.0 + 6.0 * k) - v * (20.0 - 50.0 * k)
