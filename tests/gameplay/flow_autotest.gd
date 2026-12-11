@@ -243,7 +243,12 @@ func _run() -> void:
 	await use_device(&"Anchor_ScannerConsole", &"scanner", 3.0)
 	check(flow.missions.is_completed(&"scanners"), "mission 4 scanners completed")
 	check(await wait_until(func() -> bool: return GameState.phase == GameState.Phase.CUTSCENE_ARRIVAL, 3.0), "phase CUTSCENE_ARRIVAL")
-	check(await wait_until(func() -> bool: return GameState.phase == GameState.Phase.ORBIT, 4.0), "phase ORBIT after the arrival (overlay missing -> fallback)")
+	# When the real arrival cutscene exists it plays as an overlay: skip it like a player would.
+	await frames(10)
+	var arrival_overlay: Variant = flow.get(&"_overlay")
+	if arrival_overlay is Node and is_instance_valid(arrival_overlay) and (arrival_overlay as Node).has_method(&"skip"):
+		(arrival_overlay as Node).call(&"skip")
+	check(await wait_until(func() -> bool: return GameState.phase == GameState.Phase.ORBIT, 6.0), "phase ORBIT after the arrival (overlay skipped, or missing -> fallback)")
 	check(await wait_until(func() -> bool: return GameState.phase == GameState.Phase.BLACKOUT, 9.0), "phase BLACKOUT after ~7 s of orbit")
 	check(GameState.checkpoint_phase == GameState.Phase.BLACKOUT, "checkpoint = BLACKOUT")
 	check(lighting_modes.has(&"blackout") and int(counters.get(&"blackout_started", 0)) == 1, "blackout lighting + blackout_started")
