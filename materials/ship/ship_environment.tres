@@ -1,0 +1,33 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Material" path="res://resources/sky/space_sky_material.tres" id="1_vdh51"]
+
+[sub_resource type="Sky" id="Sky_bcyp5"]
+sky_material = ExtResource("1_vdh51")
+process_mode = 1
+radiance_size = 1
+
+[resource]
+resource_name = "ship_environment"
+background_mode = 2
+sky = SubResource("Sky_bcyp5")
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.35, 0.42, 1)
+ambient_light_energy = 0.22
+tonemap_mode = 4
+tonemap_exposure = 1.05
+glow_enabled = true
+glow_levels/2 = 1.0
+glow_levels/3 = 1.0
+glow_levels/4 = 1.0
+glow_levels/5 = 1.0
+glow_intensity = 0.6
+glow_bloom = 0.03
+glow_hdr_threshold = 1.15
+fog_enabled = true
+fog_light_color = Color(0.07, 0.08, 0.1, 1)
+fog_density = 0.006
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.08

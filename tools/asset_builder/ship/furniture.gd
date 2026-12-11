@@ -320,7 +320,6 @@ static func dispenser(mb: MB, ctx: Object, xf: Transform3D) -> void:
 	mb.box(Vector3(0, 0.9, 0.42), Vector3(0.44, 0.03, 0.16), 0.006)
 	mb.mat(&"grate", pal("grey"))
 	mb.box(Vector3(0, 0.917, 0.42), Vector3(0.4, 0.004, 0.13))
-	KIT.controls.call(mb, 0.2, 0.1, 77) if false else null
 	mb.push(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.72, 0.401)))
 	controls(mb, 0.5, 0.12, 4242, 0.8)
 	mb.pop()
@@ -370,7 +369,7 @@ static func shelf_rack(mb: MB, ctx: Object, xf: Transform3D, w: float, d: float,
 			var cw := rng.randf_range(0.3, 0.5)
 			if x + cw > w * 0.5 - 0.03:
 				break
-			if rng.randf() < 0.22:
+			if rng.randf() < 0.22 or (x < -w * 0.5 + 0.06 and (k == 1 or k == 2)):
 				spots.append(Vector3(x + cw * 0.5, y + 0.015, d * 0.18))
 				x += cw + 0.05
 				continue

@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ship/ship_screen.gdshader" id="1_lfxnu"]
+[ext_resource type="Texture2D" path="res://assets/textures/props/screens_atlas.png" id="2_s0kl5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_lfxnu")
+shader_parameter/screen_tex = ExtResource("2_s0kl5")
+shader_parameter/energy = null
+shader_parameter/power = null
+shader_parameter/alarm = null
+shader_parameter/alarm_word_rect = Vector4(0, 0.875, 0.25, 0.9375)
+shader_parameter/alarm_color = null
+shader_parameter/accent_color = null
