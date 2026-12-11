@@ -66,7 +66,10 @@ func _run() -> void:
 		var t0 := Time.get_ticks_msec()
 		for i in 12:
 			await RenderingServer.frame_post_draw
-		print("[probe] %s: 12 frames in %d ms" % [v, Time.get_ticks_msec() - t0])
+		var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		var objs := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+		print("[probe] %s: 12 frames in %d ms | draw calls %d, primitives %d, objects %d" % [v, Time.get_ticks_msec() - t0, dc, prims, objs])
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s/%s_%s.png" % [_out, _mode, v])
 	get_tree().quit()

@@ -101,6 +101,10 @@ func set_mode(new_mode: StringName, instant: bool = false) -> void:
 	_blend = 1.0 if instant else 0.0
 
 
+var _last_sun := Vector3.ZERO
+var _sky_drift := 0.0
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	if _blend < 1.0:
@@ -136,10 +140,17 @@ func _apply(delta: float) -> void:
 	_planet.position = dir * float(s["dist"])
 	_planet.scale = Vector3.ONE * radius * 2.0
 	_spin.rotate_y(spin_speed * delta)
+	# the sun only moves during a view transition: skip redundant light/material updates
 	var sun_dir: Vector3 = (s["sun"] as Vector3).normalized()
-	if _sun:
-		_sun.basis = Basis.looking_at(-sun_dir, Vector3.UP if absf(sun_dir.y) < 0.95 else Vector3.FORWARD)
-	if _atmo_mat:
-		_atmo_mat.set_shader_parameter(&"sun_dir_world", sun_dir)
+	if sun_dir.distance_squared_to(_last_sun) > 1e-8:
+		_last_sun = sun_dir
+		if _sun:
+			_sun.basis = Basis.looking_at(-sun_dir, Vector3.UP if absf(sun_dir.y) < 0.95 else Vector3.FORWARD)
+		if _atmo_mat:
+			_atmo_mat.set_shader_parameter(&"sun_dir_world", sun_dir)
+	# slow orbital star drift, applied in small steps (~2 Hz) instead of every frame
 	if _env and orbit_w > 0.0:
-		_env.sky_rotation.y += delta * 0.0025 * orbit_w
+		_sky_drift += delta * 0.0025 * orbit_w
+		if _sky_drift > 0.0012:
+			_env.sky_rotation.y += _sky_drift
+			_sky_drift = 0.0
