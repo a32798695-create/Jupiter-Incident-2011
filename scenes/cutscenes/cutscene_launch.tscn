@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cutscenes/cutscene_launch.gd" id="1"]
+
+[node name="CutsceneLaunch" type="Node3D"]
+process_mode = 3
+script = ExtResource("1")
+cutscene_id = &"launch"
+next_scene = "res://scenes/game/game.tscn"

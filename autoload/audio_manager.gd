@@ -52,6 +52,7 @@ var _last_variant: Dictionary = {}     # StringName -> int
 var _warned: Dictionary = {}           # StringName -> true
 var _requested: Array[String] = []     # threaded preloads not yet fetched
 var _path_cache: Dictionary = {}       # path -> AudioStream (fetched preloads)
+var _movie_mode: bool = OS.has_feature("movie")
 
 var _pool3d: Array[AudioStreamPlayer3D] = []
 var _pool3d_id: Array[StringName] = []
@@ -368,6 +369,10 @@ func get_heard_position(player: Node) -> float:
 	if not bool(player.get(&"playing")):
 		return 0.0
 	var pos: float = player.call(&"get_playback_position")
+	if _movie_mode:
+		# Movie Maker mixes exactly one frame of audio per rendered frame, so
+		# wall-clock "time since last mix" is meaningless there.
+		return pos
 	return maxf(0.0, pos + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency())
 
 
