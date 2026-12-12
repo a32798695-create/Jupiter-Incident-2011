@@ -25,6 +25,9 @@ var game_over_reason: StringName = &""
 var lighting_modes: Array[StringName] = []
 var attack_time := -1.0
 var game_time := 0.0
+## game_time of each mission's mission_completed / mission_activated.
+var completed_at: Dictionary = {}
+var activated_at: Dictionary = {}
 
 
 class DummyEnemy:
@@ -64,6 +67,12 @@ func _ready() -> void:
 	Events.enemy_attack_started.connect(func() -> void:
 		_count(&"enemy_attack_started")
 		attack_time = game_time)
+	Events.mission_completed.connect(func(id: StringName, _t: String) -> void: completed_at[id] = game_time)
+	Events.mission_activated.connect(func(id: StringName, _t: String) -> void: activated_at[id] = game_time)
+	Events.mission_pending.connect(func(_id: StringName, sec: float) -> void:
+		if sec > 0.0:
+			_count(&"mission_pending")
+			counters[&"mission_pending_sec"] = sec)
 	var arity: Dictionary = {}
 	for info: Dictionary in Events.get_signal_list():
 		arity[String(info["name"])] = (info["args"] as Array).size()
@@ -121,6 +130,21 @@ func wait_until(cond: Callable, timeout: float) -> bool:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	return bool(cond.call())
+
+
+## Mission `id` must stay locked for the whole pause after `prev` was
+## completed, then appear (HUD countdown via Events.mission_pending).
+func expect_mission_after_pause(id: StringName, prev: StringName, label: String, delay: float = -1.0) -> void:
+	if delay < 0.0:
+		delay = flow.mission_chain_delay
+	check(flow.get_pending_mission() == id and not flow.missions.is_active(id), "%s waits out its pause (still locked)" % label)
+	check(int(counters.get(&"mission_pending", 0)) >= 1 and is_equal_approx(float(counters.get(&"mission_pending_sec", 0.0)), delay), "Events.mission_pending(%s, %.0f s) for the HUD countdown" % [id, delay])
+	var t_done: float = completed_at.get(prev, game_time)
+	await wait_sec(maxf(delay * 0.5 - (game_time - t_done), 0.0))
+	check(not flow.missions.is_active(id), "%s still locked halfway through the pause" % label)
+	check(await wait_until(func() -> bool: return flow.missions.is_active(id), delay + 1.0), "%s activated" % label)
+	var gap: float = float(activated_at.get(id, game_time)) - t_done
+	check(absf(gap - delay) <= 0.1, "%s appears %.0f s after %s is done (%.2f s)" % [label, delay, prev, gap])
 
 
 func start_game(phase_override: int) -> void:
@@ -212,7 +236,7 @@ func _run() -> void:
 	# Mission 1 — navigation console (hold 2 s)
 	await use_device(&"Anchor_NavConsole", &"nav", 2.0)
 	check(flow.missions.is_completed(&"nav_check"), "mission 1 nav_check completed by hold-interact")
-	check(await wait_until(func() -> bool: return flow.missions.is_active(&"eat"), 3.0), "mission 2 eat activated")
+	await expect_mission_after_pause(&"eat", &"nav_check", "mission 2 eat")
 
 	# Mission 2 — eat (nearest food in the living quarters)
 	var item := game.food.get_nearest_food(player.global_position, &"quarters")
@@ -232,12 +256,12 @@ func _run() -> void:
 	check(player.survival.get_value(&"hunger") > hunger_before, "hunger restored")
 	check(flow.missions.is_completed(&"eat"), "mission 2 eat completed")
 	check(int(GameState.run_stats["food_eaten"]) == 1, "run_stats food_eaten == 1")
-	check(await wait_until(func() -> bool: return flow.missions.is_active(&"airlock"), 3.0), "mission 3 airlock activated")
+	await expect_mission_after_pause(&"airlock", &"eat", "mission 3 airlock")
 
 	# Mission 3 — airlock (hold 2 s)
 	await use_device(&"Anchor_AirlockPanel", &"airlock", 2.0)
 	check(flow.missions.is_completed(&"airlock"), "mission 3 airlock completed")
-	check(await wait_until(func() -> bool: return flow.missions.is_active(&"scanners"), 3.0), "mission 4 scanners activated")
+	await expect_mission_after_pause(&"scanners", &"airlock", "mission 4 scanners")
 
 	# Mission 4 — scanners (hold 3 s) -> arrival overlay -> orbit -> blackout
 	await use_device(&"Anchor_ScannerConsole", &"scanner", 3.0)
@@ -249,7 +273,9 @@ func _run() -> void:
 	if arrival_overlay is Node and is_instance_valid(arrival_overlay) and (arrival_overlay as Node).has_method(&"skip"):
 		(arrival_overlay as Node).call(&"skip")
 	check(await wait_until(func() -> bool: return GameState.phase == GameState.Phase.ORBIT, 6.0), "phase ORBIT after the arrival (overlay skipped, or missing -> fallback)")
-	check(await wait_until(func() -> bool: return GameState.phase == GameState.Phase.BLACKOUT, 9.0), "phase BLACKOUT after ~7 s of orbit")
+	var orbit_t0 := game_time
+	check(await wait_until(func() -> bool: return GameState.phase == GameState.Phase.BLACKOUT, 12.0), "phase BLACKOUT after ~10 s of orbit")
+	check(game_time - orbit_t0 >= flow.orbit_calm_duration - 1.5, "the blackout (mission 5) comes ~10 s after the arrival (%.1f s)" % (game_time - orbit_t0))
 	check(GameState.checkpoint_phase == GameState.Phase.BLACKOUT, "checkpoint = BLACKOUT")
 	check(lighting_modes.has(&"blackout") and int(counters.get(&"blackout_started", 0)) == 1, "blackout lighting + blackout_started")
 	check(flow.missions.is_active(&"power_weapon") and flow.missions.get_description(&"power_weapon") == "Доберитесь до электрощитовой", "mission 5 active: «Доберитесь до электрощитовой»")
@@ -309,8 +335,8 @@ func _run() -> void:
 	Input.action_release(&"interact")
 	check(await wait_until(func() -> bool: return int(counters.get(&"weapon_equipped", 0)) == 1, 1.0), "weapon_equipped")
 	check(flow.missions.is_completed(&"power_weapon"), "mission 5 completed on pickup")
+	check(flow.get_pending_mission() == &"destroy_keys" and not flow.missions.is_active(&"destroy_keys"), "mission 6 waits out its pause (still locked)")
 	check(await wait_until(func() -> bool: return player.blaster.state == GPBlasterController.State.READY, 2.0), "equip animation finished (~1.2 s)")
-	check(await wait_until(func() -> bool: return flow.missions.is_active(&"destroy_keys"), 2.0), "mission 6 destroy_keys active")
 
 	# Shooting at a dummy key
 	# Shoot along the longest free line of sight from where the player stands.
@@ -355,6 +381,8 @@ func _run() -> void:
 	await frames(2)
 	check(dummy2.hits >= 1, "aim assist hits an enemy 3° off the crosshair")
 	player.blaster.force_aim_assist = false
+	# Mission 6 appears 10 s after the blaster was taken (keys attack meanwhile).
+	await expect_mission_after_pause(&"destroy_keys", &"power_weapon", "mission 6 destroy_keys", flow.mission6_delay)
 
 	# Fake the AI wave spawner.
 	Events.enemy_count_changed.emit(12, 58, 70)
@@ -393,14 +421,18 @@ func _run() -> void:
 	check(player.has_weapon(), "blaster equipped at once")
 	check(flow.missions.is_active(&"destroy_keys"), "mission 6 active")
 	check(await wait_until(func() -> bool: return attack_time >= 0.0, 3.0), "enemy_attack_started fired")
-	# Key hit: i-frames + reason keys
-	player.take_damage(25.0, player.global_position + Vector3(2, 1, 0), &"key")
-	player.take_damage(25.0, player.global_position + Vector3(2, 1, 0), &"key")
-	check(is_equal_approx(player.survival.get_value(&"health"), 75.0), "0.8 s invulnerability after a key hit")
-	for i in 3:
+	# Key hit: 4 HP, i-frames + reason keys
+	var key_damage := 4.0
+	var hp0 := player.survival.get_value(&"health")
+	player.take_damage(key_damage, player.global_position + Vector3(2, 1, 0), &"key")
+	player.take_damage(key_damage, player.global_position + Vector3(2, 1, 0), &"key")
+	check(is_equal_approx(player.survival.get_value(&"health"), hp0 - 4.0), "a key hit costs 4 HP, then 0.8 s invulnerability")
+	# 25 spaced hits kill from full health: skip ahead to 2 hits left.
+	player.survival.set_value(&"health", 2.0 * key_damage)
+	for i in 2:
 		await wait_sec(0.85)
-		player.take_damage(25.0, Vector3.INF, &"key")
-	check(player.is_dead() and player.get_death_reason() == &"keys", "4 key hits kill the player (reason keys)")
+		player.take_damage(key_damage, Vector3.INF, &"key")
+	check(player.is_dead() and player.get_death_reason() == &"keys", "key hits kill the player (reason keys)")
 
 	print("=== AUTOTEST: F8 debug skip through the whole game ===")
 	GameState.reset_run()

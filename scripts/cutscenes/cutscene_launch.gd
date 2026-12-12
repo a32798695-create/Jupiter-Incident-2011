@@ -57,6 +57,7 @@ var _cd_tw_out: Tween
 
 func _setup() -> void:
 	sync_to_music = true
+	sync_music_id = &"music_launch"
 	music_start_time = 0.0
 	_build_environment()
 	site = AILaunchSite.new()

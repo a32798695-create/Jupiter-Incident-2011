@@ -6,7 +6,11 @@ extends Node
 ##
 ##  * change_scene(): fade to black -> threaded load (loading screen with
 ##    progress + tips) -> swap -> a few warm-up frames under black (hides
-##    shader-compilation hitches) -> fade in.
+##    shader-compilation hitches) -> loading screen hidden -> fade in.
+##    The tree stays paused until the loading screen is gone, and
+##    transition_finished is emitted then: scenes that run while paused
+##    (cutscenes) and the game flow wait for it, so nothing starts, plays or
+##    counts down under the loading screen.
 ##  * Fallbacks: missing CUTSCENE_LAUNCH -> GAME; any other missing target ->
 ##    stay on the current scene and push_warning().
 ##  * play_overlay(): see its doc comment. `is_overlay_active` is true while an
@@ -21,6 +25,10 @@ signal scene_changed(path: String)
 signal overlay_finished(scene_path: String)
 ## Emitted when change_scene() starts (after validation).
 signal loading_started(path: String)
+## Emitted when change_scene() has hidden its loading screen and unpaused the
+## tree: the new scene starts now (it fades in from black right after).
+## Cutscene timelines and the game flow begin on this signal (see is_loading).
+signal transition_finished(path: String)
 
 ## Well-known scene paths (use these constants, never hard-code elsewhere).
 const MAIN_MENU := "res://scenes/main/main_menu.tscn"
@@ -109,14 +117,17 @@ func change_scene(path: String, show_loading_screen: bool = true) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	tree.root.disable_3d = false
-	tree.paused = false
 	InputHub.reset_input()
 	scene_changed.emit(target)
-	# Warm-up frames under black (pipelines compile while hidden).
+	# Warm-up frames under black (pipelines compile while hidden). The tree stays
+	# paused meanwhile: the new scene must not run before the player sees it.
 	for i in 3:
 		await tree.process_frame
 	await _finish_loading_ui(show_loading_screen)
+	tree.paused = false
+	InputHub.reset_input()
 	is_loading = false
+	transition_finished.emit(target)
 	await fade_in(0.5)
 
 
@@ -216,6 +227,17 @@ func preload_scene(path: String) -> void:
 
 func is_busy() -> bool:
 	return is_loading or is_overlay_active
+
+
+## Calls `fn` once the scene transition in progress is over (transition_finished),
+## or on the next idle frame when no change_scene() is running.
+func when_transition_finished(fn: Callable) -> void:
+	if is_loading:
+		transition_finished.connect(func(_path: String) -> void:
+			if fn.is_valid():
+				fn.call(), CONNECT_ONE_SHOT)
+	else:
+		fn.call_deferred()
 
 
 # ============================================================================ loading

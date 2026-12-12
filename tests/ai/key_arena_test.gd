@@ -1,7 +1,7 @@
 extends Node3D
 ## Key AI arena test: 6 keys vs a strafing dummy player in rooms with a baked
 ## navmesh. A scripted "gun" shoots keys with line of sight every 0.7 s.
-## Checks chase -> circle -> windup -> lunge -> damage (25, cooldown >= 1.5 s),
+## Checks chase -> circle -> windup -> lunge -> damage (4 HP, cooldown >= 1.5 s),
 ## stagger, 2 hits = death, died/enemy_killed signals, no stuck keys.
 ## Headless (fast):  godot --headless --path . --fixed-fps 60 res://tests/ai/key_arena_test.tscn
 ## Rendered review:  xvfb-run ... --write-movie /abs/f.png --fixed-fps 24 res://tests/ai/key_arena_test.tscn -- --review
@@ -151,7 +151,7 @@ func _finish() -> void:
 	print("ARENA: player hits %d, shots %d, kills %d, died signals %d, max simultaneous attackers %d" % [dmg.size(), _shots, _kills, _died_signals, _max_attackers])
 	var ok_amount := true
 	for d: Dictionary in dmg:
-		if absf(float(d["amount"]) - 25.0) > 0.01 or d["kind"] != &"key":
+		if absf(float(d["amount"]) - 4.0) > 0.01 or d["kind"] != &"key":
 			ok_amount = false
 	for s in ["CHASE", "CIRCLE", "WINDUP", "LUNGE", "RECOIL", "STAGGER"]:
 		if not _states_seen.has(s):

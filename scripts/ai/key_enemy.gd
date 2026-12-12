@@ -33,7 +33,8 @@ const STATE_NAMES := ["SPAWN", "CHASE", "CIRCLE", "WINDUP", "LUNGE", "RECOIL", "
 
 @export_group("Stats")
 @export var max_hp: float = 30.0
-@export var attack_damage: float = 25.0
+## HP a key takes off the player per hit (with ~0.8 s i-frames: 25 hits to die).
+@export var attack_damage: float = 4.0
 ## Minimum time between two attacks of this key (contract: >= 1.5 s).
 @export var attack_cooldown: float = 1.6
 @export_group("Movement")

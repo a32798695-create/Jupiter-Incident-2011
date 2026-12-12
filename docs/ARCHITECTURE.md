@@ -21,7 +21,7 @@ The enemies are flying cursed brass **keys with a human face** on the bow
 | 1 | `CUTSCENE_LAUNCH` | **Cutscene 1**: rocket on the launch pad, on-screen **«3… 2… 1… GO!»** synced to the user's voice file, ignition, smoke/fire, lift-off, leaves the atmosphere, Earth model below, open space. Ends → `SceneLoader.change_scene(SceneLoader.GAME)` | AI/Cutscenes |
 | 2 | `CRUISE` | First person inside the ship, autopilot to Jupiter. Missions 1–4 | Gameplay |
 | 3 | `CUTSCENE_ARRIVAL` | **Cutscene 2** (overlay): exterior shot, ship (rocket model) arrives at Jupiter and enters orbit (does NOT land) | AI/Cutscenes (scene), Gameplay (trigger) |
-| 4 | `ORBIT` | Back inside. Jupiter is huge in the windows, slowly drifting (orbit). ~6–8 s of calm | Gameplay + Interior (view) |
+| 4 | `ORBIT` | Back inside. Jupiter is huge in the windows, slowly drifting (orbit). ~10 s of calm (`GPGameFlow.orbit_calm_duration`) | Gameplay + Interior (view) |
 | 5 | `BLACKOUT` | Red siren, all lights die (only the player's dim flashlight + red emergency lamps), sparks/smoke. **Oxygen & Energy drain**. Run to the electrical room, do the breaker mini-task, or die of suffocation | Gameplay |
 | 6 | `INVASION` | Power restored → keys break in (`Events.enemy_attack_started`, wave timeline t = 0). Glowing guide path to the **armory**, pick up the blaster (equip animation), fight 6 timed waves | Gameplay + AI |
 | 7 | `CUTSCENE_FINALE` | **Cutscene 3**: when the last key is destroyed: exterior — ship turns away from Jupiter and flies back to Earth; big beautiful text **«ИГРА ПРОЙДЕНА»** + run stats + «В ГЛАВНОЕ МЕНЮ» | AI/Cutscenes |
@@ -37,6 +37,12 @@ player gets the blaster immediately and waves start after 2 s). Command line:
 
 ### 1.2 Missions (ids are StringName, strictly sequential)
 
+The first mission is given at once; every next one appears **10 s after the
+previous one is completed** (`GPGameFlow.mission_chain_delay` / `mission6_delay`).
+Meanwhile it stays locked and the HUD mission list counts down on its row
+(«Откроется через N с», `Events.mission_pending(id, seconds)`). 4 → 5 is bridged by
+the arrival cutscene and ~10 s of calm in orbit; mission 5 starts with the blackout.
+
 | # | id | Title (RU) | Completion |
 |---|----|-----------|-----------|
 | 1 | `&"nav_check"` | Проверить навигацию на мостике | hold-interact ~2 s at the nav console (`Anchor_NavConsole`) |
@@ -47,7 +53,7 @@ player gets the blaster immediately and waves start after 2 s). Command line:
 | 6 | `&"destroy_keys"` | Уничтожить все аномальные ключи | `Events.all_enemies_defeated` (description shows "Осталось: N") |
 
 ### 1.3 Survival rules (Gameplay)
-* **Health** 100. Key hit = **−25 HP** (+ ~0.8 s invulnerability). 0 → death.
+* **Health** 100. Key hit = **−4 HP** (+ ~0.8 s invulnerability, so 25 hits kill). 0 → death.
 * **Hunger** starts at **100**, **−1 every 3 s**. Food restores it (+15…+40). At 0 → health drains slowly (death reason `&"starvation"`).
 * **Oxygen** 100, stable; during `BLACKOUT` drains so that the player has **~70 s** (`GPSurvival.oxygen_blackout_duration`) to restore power; regenerates after power is restored. 0 → `&"suffocation"` death.
 * **Energy** 100; drains during `BLACKOUT` (flashlight dims when low); regenerates after.
@@ -234,7 +240,7 @@ group `"enemy"`, physics layer 3, mask 1. Uses the user's key model
 * `take_damage(amount: float, hit_position: Vector3, hit_normal: Vector3) -> void`
 * `is_dead() -> bool`; signal `died`.
 * Design: dies from **2 blaster hits** (HP 30, blaster damage 18); attack = wind-up
-  (glow + voice) then lunge; on contact `player.take_damage(25.0, global_position, &"key")`,
+  (glow + voice) then lunge; on contact `player.take_damage(4.0, global_position, &"key")`,
   then recoil + ≥ 1.5 s cooldown. Pathfinding on the ship navmesh (fly at 1.2–2.0 m)
   with avoidance; LOD/throttling so 70 keys run on mobile.
 
@@ -250,6 +256,11 @@ Root `Node3D` with `signal finished`, exports `cutscene_id: StringName` and
 `next_scene: String`. On `_ready`: `Events.cutscene_started.emit(id)`; at the end:
 `Events.cutscene_finished.emit(id)`, `finished.emit()`, then if `next_scene != ""`
 → `SceneLoader.change_scene(next_scene)`. A «ПРОПУСТИТЬ ›» button appears after ~1 s.
+Loaded with `SceneLoader.change_scene()`, a cutscene is built in `_ready` (its
+pipelines compile under the loading screen) but its timeline — cues, audio, fade-in —
+starts only on `SceneLoader.transition_finished`, i.e. once the loading screen is gone;
+the game flow (`GPGame`) waits for the same signal, and the tree stays paused until then.
+One frame never advances a cutscene clock by more than 0.1 s, so hitches cannot skip cues.
 Each cutscene brings its own `WorldEnvironment`, camera(s), lights and `CanvasLayer` UI.
 The arrival cutscene is shown by `SceneLoader.play_overlay()` inside a SubViewport with
 `own_world_3d` while the tree is paused → its root must run with

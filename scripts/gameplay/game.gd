@@ -59,8 +59,9 @@ func _ready() -> void:
 	flow.name = "GameFlow"
 	add_child(flow)
 	flow.setup(self)
-	# Start one frame later so every UI node is connected to Events first.
-	flow.start.call_deferred(start_phase)
+	# Start one frame later so every UI node is connected to Events first, and
+	# never under the loading screen (missions, announcements, music, hunger).
+	SceneLoader.when_transition_finished(flow.start.bind(start_phase))
 
 
 func _exit_tree() -> void:

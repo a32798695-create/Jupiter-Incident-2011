@@ -19,6 +19,8 @@ signal footstep_played(sprinting: bool)
 
 const LAYER_PLAYER: int = 1 << 1
 const MASK_WORLD: int = 1
+## Minimum feedback strength of a key hit (see hit_impact()).
+const KEY_HIT_IMPACT := 0.75
 
 @export_group("Movement")
 @export var walk_speed: float = 3.6
@@ -124,12 +126,22 @@ func take_damage(amount: float, source_position: Vector3 = Vector3.INF, kind: St
 		return
 	_invuln = invulnerability_time
 	Events.player_damaged.emit(amount, source_position, kind)
-	camera_rig.add_trauma(clampf(0.32 + amount / 80.0, 0.0, 0.85))
-	camera_rig.flinch(source_position, clampf(amount / 25.0, 0.4, 1.4))
+	var impact := hit_impact(amount, kind)
+	camera_rig.add_trauma(clampf(0.32 + impact * 0.3125, 0.0, 0.85))
+	camera_rig.flinch(source_position, clampf(impact, 0.4, 1.4))
 	viewmodel.kick(0.6)
-	Events.haptic_requested.emit(90, clampf(amount / 40.0, 0.35, 1.0))
+	Events.haptic_requested.emit(90, clampf(impact * 0.625, 0.35, 1.0))
 	AudioManager.play_sfx(&"hurt", null, 0.0, randf_range(0.92, 1.08))
 	survival.apply_damage(amount, kind) # may emit depleted -> _die()
+
+
+## Feedback strength of a hit (1.0 = a 25 HP blow). A key ram is a physical
+## impact, so it keeps its punch although it only costs a few HP.
+static func hit_impact(amount: float, kind: StringName) -> float:
+	var k := amount / 25.0
+	if kind == &"key":
+		k = maxf(k, KEY_HIT_IMPACT)
+	return k
 
 
 func heal(amount: float) -> void:
