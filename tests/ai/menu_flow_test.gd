@@ -11,6 +11,10 @@ var _skip: bool = false
 var _fails: int = 0
 var _passes: int = 0
 var _count: Dictionary = {}
+## What the freshly swapped-in scene did while the loading screen was still up
+## (scene path -> {frames, started, time, music, phase}). Nothing may start then.
+var _under_loading: Dictionary = {}
+var _loading_target: String = ""
 
 
 func _ready() -> void:
@@ -25,6 +29,7 @@ func _run() -> void:
 	Events.cutscene_finished.connect(func(id: StringName) -> void: _inc(StringName("finished_" + id)))
 	Events.game_won.connect(func() -> void: _inc(&"game_won"))
 	SceneLoader.overlay_finished.connect(func(_p: String) -> void: _inc(&"overlay_finished"))
+	SceneLoader.loading_started.connect(func(p: String) -> void: _loading_target = p)
 
 	# --- main menu -> ИГРАТЬ -> launch -> game ---------------------------------
 	SceneLoader.change_scene(SceneLoader.MAIN_MENU)
@@ -38,12 +43,26 @@ func _run() -> void:
 	_check(await _wait_scene(SceneLoader.CUTSCENE_LAUNCH, 30.0), "launch cutscene loaded via SceneLoader")
 	_check(GameState.phase == GameState.Phase.CUTSCENE_LAUNCH, "phase CUTSCENE_LAUNCH")
 	_check(await _wait(func() -> bool: return _n(&"started_launch") == 1, 5.0), "cutscene_started(launch) once")
+	var ul: Dictionary = _under_loading.get(SceneLoader.CUTSCENE_LAUNCH, {})
+	_check(int(ul.get("frames", 0)) >= 3, "launch cutscene was in the tree under the loading screen (%d frames)" % int(ul.get("frames", 0)))
+	_check(not bool(ul.get("started", true)) and is_zero_approx(float(ul.get("time", -1.0))), "launch timeline did not start under the loading screen")
+	_check(not bool(ul.get("music", true)), "no launch music / countdown under the loading screen")
+	var launch: Node = get_tree().current_scene
+	_check(launch.call(&"is_started"), "launch timeline started once the loading screen was gone")
+	await _wait_sec(0.5)
+	# The clock follows the launch music only — not the menu music still playing on frame 1.
+	var lt := float(launch.get(&"time"))
+	_check(lt > 0.2 and lt < 1.5 and AudioManager.get_music_id() == &"music_launch", "launch timeline running from t = 0 in real time (t = %.2f after 0.5 s)" % lt)
+	_check(await _wait(func() -> bool: return float(launch.get(&"_cd_start")) >= 0.0, 6.0) and absf(float(launch.get(&"_cd_start")) - 3.0) < 0.1, "countdown «3… 2… 1… GO!» starts at t = 3 s (%.2f)" % float(launch.get(&"_cd_start")))
 	var t0 := Time.get_ticks_msec()
 	if _skip:
 		await _wait_sec(3.0)
 		get_tree().current_scene.call(&"skip")
 	_check(await _wait_scene(SceneLoader.GAME, 60.0), "launch -> game.tscn (%.1f s)" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	_check(_n(&"finished_launch") == 1, "cutscene_finished(launch) once")
+	var ug: Dictionary = _under_loading.get(SceneLoader.GAME, {})
+	_check(int(ug.get("frames", 0)) >= 3 and not bool(ug.get("phase", true)), "game flow did not start under the loading screen (%d frames)" % int(ug.get("frames", 0)))
+	_check(GameState.phase == GameState.Phase.CRUISE, "game flow started (CRUISE) once the loading screen was gone")
 	await _wait_sec(2.0)
 	_check(not get_tree().paused, "game running (tree not paused)")
 
@@ -62,6 +81,8 @@ func _run() -> void:
 	# --- finale -> main menu ----------------------------------------------
 	SceneLoader.change_scene(SceneLoader.CUTSCENE_FINALE)
 	_check(await _wait_scene(SceneLoader.CUTSCENE_FINALE, 30.0), "finale loaded via SceneLoader")
+	var uf: Dictionary = _under_loading.get(SceneLoader.CUTSCENE_FINALE, {})
+	_check(int(uf.get("frames", 0)) >= 3 and not bool(uf.get("started", true)) and not bool(uf.get("music", true)), "finale did not start under the loading screen (%d frames)" % int(uf.get("frames", 0)))
 	if _skip:
 		await _wait_sec(3.0)
 		get_tree().current_scene.call(&"skip")
@@ -75,6 +96,24 @@ func _run() -> void:
 		_check(await _wait_scene(SceneLoader.MAIN_MENU, 30.0), "finale -> main menu")
 		_check(_n(&"finished_finale") == 1, "cutscene_finished(finale) once")
 	_end()
+
+
+func _process(_delta: float) -> void:
+	if not SceneLoader.is_loading or _loading_target.is_empty():
+		return
+	var cur := get_tree().current_scene
+	if cur == null or cur.scene_file_path != _loading_target:
+		return
+	var rec: Dictionary = _under_loading.get(_loading_target, {"frames": 0, "started": false, "time": 0.0, "music": false, "phase": false})
+	rec["frames"] = int(rec["frames"]) + 1
+	if cur.has_method(&"is_started"):
+		rec["started"] = bool(rec["started"]) or bool(cur.call(&"is_started"))
+		rec["time"] = maxf(float(rec["time"]), float(cur.get(&"time")))
+	if cur.has_method(&"is_started") and AudioManager.get_music_id() in [&"music_launch", &"music_victory"]:
+		rec["music"] = true
+	if _loading_target == SceneLoader.GAME and GameState.phase == GameState.Phase.CRUISE:
+		rec["phase"] = true
+	_under_loading[_loading_target] = rec
 
 
 func _end() -> void:

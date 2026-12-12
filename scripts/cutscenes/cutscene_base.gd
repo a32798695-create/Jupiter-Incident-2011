@@ -8,11 +8,19 @@ extends Node3D
 ##   _on_skip()              what «ПРОПУСТИТЬ ›» does (default: fade out + end())
 ## Timeline clock `time` starts at 0; with sync_to_music it slews to the music's
 ## audio clock so picture and score stay locked.
+## Loaded through SceneLoader.change_scene() the cutscene is built at once (its
+## pipelines compile under the loading screen) but its timeline — cues, audio,
+## fade-in — only starts on SceneLoader.transition_finished, i.e. when the
+## loading screen is gone. One frame never advances the clock by more than
+## MAX_FRAME_STEP, so a hitch (shader compile, GC) cannot skip cues.
 ## Works as a normal scene and as a SceneLoader.play_overlay() overlay (paused
 ## tree, SubViewport): root runs PROCESS_MODE_ALWAYS, UI is sized from
 ## get_viewport().get_visible_rect(), only non-positional audio is used.
 
 signal finished
+
+## Longest timeline step of one frame (s).
+const MAX_FRAME_STEP := 0.1
 
 @export var cutscene_id: StringName = &""
 @export var next_scene: String = ""
@@ -25,6 +33,9 @@ var cam: Camera3D
 var cam_xform: Transform3D = Transform3D.IDENTITY
 var cam_fov: float = 50.0
 var sync_to_music: bool = false
+## The cutscene's own music track: the clock only syncs to it, never to music
+## that is still playing from the previous scene (e.g. the main menu's).
+var sync_music_id: StringName = &""
 ## Cutscene time at which the synced music track started (position 0).
 var music_start_time: float = 0.0
 var log_enabled: bool = false
@@ -54,6 +65,8 @@ var _letterbox_target: float = 1.0
 var _tw_sub: Tween
 var _tw_cap: Tween
 var _skip_shown: bool = false
+## False until the timeline runs (waits for the loading screen to go away).
+var _started: bool = false
 
 
 func _ready() -> void:
@@ -74,7 +87,23 @@ func _ready() -> void:
 	_setup_done = true
 	_apply_camera(0.0)
 	_fade_rect.color.a = 1.0
+	# Nothing may start under the loading screen (countdown voice, music, cues).
+	SceneLoader.when_transition_finished(_begin)
+
+
+## Starts the timeline: fade-in, then cues from t = 0.
+func _begin() -> void:
+	if _started or _ended or not is_inside_tree():
+		return
+	_started = true
+	if log_enabled:
+		print("CUTSCENE %s started" % cutscene_id)
 	fade_to(0.0, fade_in_time)
+
+
+## True once the timeline runs (false while waiting for the loading screen).
+func is_started() -> bool:
+	return _started
 
 
 # --- virtuals ---------------------------------------------------------------
@@ -110,8 +139,9 @@ func at(t: float, fn: Callable) -> void:
 
 
 func _process(delta: float) -> void:
-	if _ended:
+	if _ended or not _started:
 		return
+	delta = minf(delta, MAX_FRAME_STEP)
 	_advance_clock(delta)
 	while _cue_i < _cues.size() and time >= float(_cues[_cue_i][0]):
 		var fn: Callable = _cues[_cue_i][1]
@@ -130,7 +160,7 @@ func _process(delta: float) -> void:
 
 func _advance_clock(delta: float) -> void:
 	var nt := time + delta
-	if sync_to_music and AudioManager.is_music_playing():
+	if sync_to_music and AudioManager.is_music_playing() and (sync_music_id == &"" or AudioManager.get_music_id() == sync_music_id):
 		var mp := music_start_time + AudioManager.get_music_position()
 		var err := mp - nt
 		if absf(err) > 0.25:
@@ -225,6 +255,7 @@ func end() -> void:
 func skip() -> void:
 	if _skipping or _ended:
 		return
+	_begin()
 	_skipping = true
 	if _skip != null:
 		_skip.disabled = true

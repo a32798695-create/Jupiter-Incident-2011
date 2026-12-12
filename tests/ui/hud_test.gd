@@ -75,7 +75,7 @@ func _run_step(i: int) -> void:
 			Events.wave_started.emit(3, 6, 8)
 			Events.enemy_count_changed.emit(5, 12, 30)
 		5:
-			Events.player_damaged.emit(25.0, Vector3(-6, 1.6, 0), &"key")
+			Events.player_damaged.emit(4.0, Vector3(-6, 1.6, 0), &"key")
 			Events.player_damaged.emit(15.0, Vector3(0, 1.6, 6), &"key")
 			Events.player_damaged.emit(10.0, Vector3(6, 1.6, -2), &"key")
 			Events.stat_changed.emit(&"health", 32.0, 100.0)

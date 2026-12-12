@@ -57,6 +57,9 @@ signal mission_completed(mission_id: StringName, title: String)
 ## Live text update of a mission (e.g. "Уничтожить все аномальные ключи" / "Осталось: 23").
 signal mission_text_changed(mission_id: StringName, title: String, description: String)
 signal all_missions_completed()
+## The next mission (still locked) appears in `seconds`: missions follow each
+## other with a pause and the HUD counts it down on the mission's row.
+signal mission_pending(mission_id: StringName, seconds: float)
 
 # --- Navigation guide ---------------------------------------------------------
 ## target == null hides the guide (HUD arrow + glowing floor path).

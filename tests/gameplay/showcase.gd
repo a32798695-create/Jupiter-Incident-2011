@@ -255,7 +255,7 @@ func _invasion() -> void:
 	player.set_look(PI * 0.5, 0.0)
 	await wait_sec(0.6)
 	await shot("c6_wall")
-	player.take_damage(25.0, player.global_position + Vector3(2.0, 1.0, 0.0), &"key")
+	player.take_damage(4.0, player.global_position + Vector3(2.0, 1.0, 0.0), &"key")
 	await wait_sec(0.12)
 	await shot("c7_hit")
 	player.kill(&"keys")

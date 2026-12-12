@@ -1,9 +1,11 @@
 class_name GPGameFlow
 extends Node
 ## Game flow state machine of game.tscn (docs §1.1 / §1.2):
-## CRUISE (missions 1-4) -> arrival overlay -> ORBIT (~7 s) -> BLACKOUT
+## CRUISE (missions 1-4) -> arrival overlay -> ORBIT (~10 s) -> BLACKOUT
 ## (breaker mini-task, O2 drains) -> power restored -> INVASION (weapon pickup,
 ## waves, mission 6 counter) -> all keys dead -> finale scene.
+## Each next mission appears `mission_chain_delay` (10 s) after the previous
+## one is completed; 4 -> 5 is bridged by the arrival cutscene + the orbit calm.
 ## Supports starting at CRUISE / ORBIT / BLACKOUT / INVASION, the F8
 ## "debug_skip" action (debug builds) and death -> game over.
 
@@ -14,14 +16,17 @@ signal finale_requested(scene_path: String)
 enum Step { NONE, NAV, EAT, AIRLOCK, SCANNERS, ARRIVAL, ORBIT, BLACKOUT, RESTORED, WEAPON, COMBAT, FINALE, DEAD }
 
 
-@export var mission_chain_delay: float = 1.1
+## Seconds from completing a mission to the next one appearing (1->2->3->4, 5->6).
+@export var mission_chain_delay: float = 10.0
 @export var autopilot_announce_delay: float = 1.6
 @export var arrival_delay: float = 1.6
 @export var arrival_overlay_timeout: float = 75.0
-@export var orbit_calm_duration: float = 7.0
+## Calm in orbit after the arrival cutscene until the blackout (mission 5).
+@export var orbit_calm_duration: float = 10.0
 @export var intruder_delay: float = 1.5
 @export var invasion_wave_delay: float = 2.0
-@export var mission6_delay: float = 1.0
+## Seconds from taking the blaster (mission 5 done) to mission 6 appearing.
+@export var mission6_delay: float = 10.0
 @export var death_screen_delay: float = 1.4
 @export var finale_delay: float = 3.4
 @export var slowmo_scale: float = 0.3
@@ -47,6 +52,10 @@ var _attack_started := false
 var _finale_started := false
 var _overlay: Node
 var _slowmo_tween: Tween
+## Next mission waiting out its pause (&"" = none) and what activates it.
+var _pending_mission: StringName = &""
+var _pending_activate := Callable()
+var _pending_serial := 0
 
 
 func setup(p_game: GPGame) -> void:
@@ -207,14 +216,14 @@ func _on_device_interacted(_by: Node, id: StringName) -> void:
 				missions.complete(GPMissionManager.NAV_CHECK)
 				Events.notify.emit("Навигация в норме. Курс подтверждён.", &"success")
 				_clear_nav()
-				_after(mission_chain_delay, _activate_eat)
+				_queue_mission(GPMissionManager.EAT, mission_chain_delay, _activate_eat)
 		&"airlock":
 			if step == Step.AIRLOCK:
 				_enable_device(&"airlock", false)
 				missions.complete(GPMissionManager.AIRLOCK)
 				Events.notify.emit("Давление в шлюзе в норме.", &"success")
 				_clear_nav()
-				_after(mission_chain_delay, _activate_scanners)
+				_queue_mission(GPMissionManager.SCANNERS, mission_chain_delay, _activate_scanners)
 		&"scanner":
 			if step == Step.SCANNERS:
 				_enable_device(&"scanner", false)
@@ -233,8 +242,7 @@ func _on_food_eaten(_food_id: StringName, _hunger: float) -> void:
 		missions.complete(GPMissionManager.EAT)
 		Events.notify.emit("Вы подкрепились.", &"success")
 		_clear_nav()
-		_set_step(Step.NONE)
-		_after(mission_chain_delay, _activate_airlock)
+		_queue_mission(GPMissionManager.AIRLOCK, mission_chain_delay, _activate_airlock)
 
 
 # --- arrival cutscene ------------------------------------------------------------------
@@ -433,7 +441,7 @@ func _on_weapon_equipped(_weapon_id: StringName) -> void:
 	_announce("Оружие получено.", &"vo_weapon")
 	_clear_nav()
 	_set_step(Step.COMBAT)
-	_after(mission6_delay, _activate_destroy_keys)
+	_queue_mission(GPMissionManager.DESTROY_KEYS, mission6_delay, _activate_destroy_keys, Step.COMBAT)
 
 
 func _activate_destroy_keys() -> void:
@@ -455,6 +463,7 @@ func _on_all_enemies_defeated() -> void:
 	if _finale_started or step == Step.DEAD:
 		return
 	_finale_started = true
+	_cancel_pending_mission()
 	_set_step(Step.FINALE)
 	if not missions.is_completed(GPMissionManager.POWER_WEAPON):
 		missions.complete(GPMissionManager.POWER_WEAPON)
@@ -513,6 +522,7 @@ func _on_player_died(reason: StringName) -> void:
 	if step == Step.DEAD:
 		return
 	_token += 1 # cancels every pending flow timer
+	_cancel_pending_mission()
 	_set_step(Step.DEAD)
 	Engine.time_scale = 1.0
 	var mg := get_minigame()
@@ -541,6 +551,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Completes the current step through the same code paths as the player.
 func debug_skip() -> void:
 	var p := game.player
+	if _pending_mission != &"":
+		# Between two missions: skip the pause.
+		_activate_pending(_pending_serial)
+		return
 	match step:
 		Step.NAV:
 			_complete_device(&"nav")
@@ -595,6 +609,43 @@ func _complete_device(id: StringName) -> void:
 func _set_step(s: int) -> void:
 	step = s
 	step_changed.emit(s)
+
+
+## The next mission `id` appears after `delay` s (paused with the tree,
+## cancelled on death); meanwhile the flow waits in `wait_step` and the HUD
+## counts down on the mission's locked row.
+func _queue_mission(id: StringName, delay: float, activate: Callable, wait_step: int = Step.NONE) -> void:
+	_set_step(wait_step)
+	_pending_serial += 1
+	_pending_mission = id
+	_pending_activate = activate
+	Events.mission_pending.emit(id, maxf(delay, 0.0))
+	_after(maxf(delay, 0.0), _activate_pending.bind(_pending_serial))
+
+
+func _activate_pending(serial: int) -> void:
+	if serial != _pending_serial or _pending_mission == &"":
+		return
+	var fn := _pending_activate
+	_pending_serial += 1
+	_pending_mission = &""
+	_pending_activate = Callable()
+	if fn.is_valid():
+		fn.call()
+
+
+func _cancel_pending_mission() -> void:
+	_pending_serial += 1
+	var id := _pending_mission
+	_pending_mission = &""
+	_pending_activate = Callable()
+	if id != &"" and not missions.is_active(id):
+		Events.mission_pending.emit(id, 0.0) # hides the HUD countdown
+
+
+## The mission waiting out its pause before it appears (&"" = none).
+func get_pending_mission() -> StringName:
+	return _pending_mission
 
 
 ## Runs `method` after `sec` (paused with the tree; cancelled on death).

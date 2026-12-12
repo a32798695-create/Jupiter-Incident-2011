@@ -9,6 +9,8 @@ extends CanvasLayer
 
 const STATS: Array[StringName] = [&"health", &"hunger", &"oxygen", &"energy"]
 const PAD := 18.0
+## Minimum damage-feedback strength of a key hit (keys only cost 4 HP).
+const KEY_HIT_IMPACT := 0.75
 
 var _root: Control
 var _safe: Control
@@ -255,6 +257,7 @@ func _connect_events() -> void:
 	Events.mission_activated.connect(_on_mission_activated)
 	Events.mission_completed.connect(_on_mission_completed)
 	Events.mission_text_changed.connect(_missions.set_text)
+	Events.mission_pending.connect(_missions.set_pending)
 	Events.all_missions_completed.connect(func() -> void: _banner.enqueue("ЖУРНАЛ ЗАДАНИЙ", "ВСЕ ЗАДАНИЯ ВЫПОЛНЕНЫ", "", UIPalette.GREEN, &"success"))
 	Events.nav_target_changed.connect(_nav.set_target)
 	Events.lighting_mode_changed.connect(_on_lighting_mode_changed)
@@ -328,13 +331,17 @@ func _on_stat_critical(stat: StringName, is_critical: bool) -> void:
 
 
 func _on_player_damaged(amount: float, source_position: Vector3, kind: StringName) -> void:
-	_damage_amt = clampf(_damage_amt + 0.35 + amount / 50.0, 0.0, 1.0)
+	# 1.0 = a 25 HP blow; key rams always read as a solid hit (same rule as GPPlayer.hit_impact).
+	var impact := amount / 25.0
+	if kind == &"key":
+		impact = maxf(impact, KEY_HIT_IMPACT)
+	_damage_amt = clampf(_damage_amt + 0.35 + impact * 0.5, 0.0, 1.0)
 	if kind == &"suffocation":
 		_fx_mat.set_shader_parameter(&"damage_color", Color(0.15, 0.35, 1.0))
 	else:
 		_fx_mat.set_shader_parameter(&"damage_color", Color(1.0, 0.08, 0.06))
-	_damage.add_hit(source_position, amount)
-	_shake = maxf(_shake, clampf(amount / 25.0, 0.3, 1.0) * 0.3)
+	_damage.add_hit(source_position, impact * 25.0)
+	_shake = maxf(_shake, clampf(impact, 0.3, 1.0) * 0.3)
 	set_process(true)
 
 

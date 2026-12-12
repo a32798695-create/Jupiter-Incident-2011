@@ -1,8 +1,9 @@
 class_name UIMissionPanel
 extends PanelContainer
 ## Mission list (all 6): active highlighted with an animated marker and its
-## description, completed with a check, locked dimmed. Collapsible: when
-## collapsed only the active mission is listed.
+## description, completed with a check, locked dimmed. A locked mission that is
+## about to appear (Events.mission_pending) counts down «Откроется через N с».
+## Collapsible: when collapsed only the active (or upcoming) mission is listed.
 
 const STATE_LOCKED := 0
 const STATE_ACTIVE := 1
@@ -80,12 +81,32 @@ func set_missions(missions: Array) -> void:
 func set_state(id: StringName, state: int) -> void:
 	var row := _ensure_row(id, "", "", state)
 	row["state"] = state
+	if state != STATE_LOCKED:
+		row["pending"] = 0.0
 	_refresh_row(id)
 	_update_visibility()
 	_update_count()
 	if state == STATE_DONE:
 		var check := row["icon"] as TextureRect
 		UIFx.punch(check, 0.6, 0.45)
+
+
+## Counts down on a locked row until the mission appears (seconds <= 0 hides it).
+func set_pending(id: StringName, seconds: float) -> void:
+	var row := _ensure_row(id, "", "", -1)
+	if int(row["state"]) != STATE_LOCKED:
+		seconds = 0.0
+	row["pending"] = maxf(seconds, 0.0)
+	row["pending_shown"] = -1
+	_refresh_row(id)
+	_update_visibility()
+	if seconds > 0.0:
+		UIFx.punch(row["icon"] as Control, 0.5, 0.4)
+
+
+## Seconds until `id` appears (0 when it is not counting down).
+func get_pending(id: StringName) -> float:
+	return float(_rows[id].get("pending", 0.0)) if _rows.has(id) else 0.0
 
 
 func set_text(id: StringName, title: String, description: String) -> void:
@@ -131,6 +152,14 @@ func _process(delta: float) -> void:
 			bar.modulate.a = 0.55 + 0.45 * sin(_time * 4.0)
 			var icon := row["icon"] as TextureRect
 			icon.rotation = sin(_time * 2.0) * 0.12
+		elif float(row.get("pending", 0.0)) > 0.0:
+			row["pending"] = maxf(float(row["pending"]) - delta, 0.0)
+			if ceili(float(row["pending"])) != int(row.get("pending_shown", -1)):
+				_refresh_row(id)
+				if float(row["pending"]) <= 0.0:
+					_update_visibility()
+			var lock := row["icon"] as TextureRect
+			lock.modulate.a = 0.6 + 0.4 * sin(_time * 5.0)
 
 
 func _ensure_row(id: StringName, title: String, description: String, state: int) -> Dictionary:
@@ -171,7 +200,8 @@ func _ensure_row(id: StringName, title: String, description: String, state: int)
 	texts.add_child(d)
 	_list.add_child(root)
 	var row := {"root": root, "bar": bar, "icon": icon, "title_label": t, "desc_label": d,
-		"title": title, "description": description, "state": maxi(state, 0)}
+		"title": title, "description": description, "state": maxi(state, 0),
+		"pending": 0.0, "pending_shown": -1}
 	_rows[id] = row
 	_order.append(id)
 	_refresh_row(id)
@@ -194,9 +224,17 @@ func _refresh_row(id: StringName) -> void:
 	var d := row["desc_label"] as Label
 	var icon := row["icon"] as TextureRect
 	var bar := row["bar"] as ColorRect
+	var pending := float(row.get("pending", 0.0))
+	var counting := state == STATE_LOCKED and pending > 0.0
 	t.text = String(row["title"])
-	d.text = String(row["description"])
-	d.visible = state == STATE_ACTIVE and not d.text.is_empty()
+	if counting:
+		row["pending_shown"] = ceili(pending)
+		d.text = "Откроется через %d с" % ceili(pending)
+		d.add_theme_color_override("font_color", UIPalette.CYAN)
+	else:
+		d.text = String(row["description"])
+		d.add_theme_color_override("font_color", UIPalette.TEXT_DIM)
+	d.visible = (state == STATE_ACTIVE or counting) and not d.text.is_empty()
 	bar.visible = state == STATE_ACTIVE
 	icon.rotation = 0.0
 	match state:
@@ -212,21 +250,26 @@ func _refresh_row(id: StringName) -> void:
 			(row["root"] as Control).modulate.a = 0.85
 		_:
 			icon.texture = UIIcons.get_icon(&"lock", 14.0)
-			icon.modulate = UIPalette.TEXT_DIM
-			t.add_theme_color_override("font_color", UIPalette.TEXT_DIM)
-			(row["root"] as Control).modulate.a = 0.5
+			icon.modulate = UIPalette.CYAN if counting else UIPalette.TEXT_DIM
+			t.add_theme_color_override("font_color", UIPalette.TEXT if counting else UIPalette.TEXT_DIM)
+			(row["root"] as Control).modulate.a = 0.9 if counting else 0.5
 
 
 func _update_visibility() -> void:
 	var any_active := false
+	var upcoming: StringName = &""
 	for id in _order:
-		if int(_rows[id]["state"]) == STATE_ACTIVE:
+		var row: Dictionary = _rows[id]
+		if int(row["state"]) == STATE_ACTIVE:
 			any_active = true
+		elif int(row["state"]) == STATE_LOCKED and float(row.get("pending", 0.0)) > 0.0 and upcoming == &"":
+			upcoming = id
+	var fallback: StringName = upcoming if upcoming != &"" else (_order.back() if not _order.is_empty() else &"")
 	for id in _order:
 		var row: Dictionary = _rows[id]
 		var state := int(row["state"])
-		(row["root"] as Control).visible = not collapsed or state == STATE_ACTIVE or (not any_active and id == _order.back())
-	set_process(any_active)
+		(row["root"] as Control).visible = not collapsed or state == STATE_ACTIVE or (not any_active and id == fallback)
+	set_process(any_active or upcoming != &"")
 
 
 func _update_count() -> void:
